@@ -171,9 +171,6 @@ void center_api_draw(GContext *ctx, GPoint c, int i) {
   } else {
     // No ring: the name as a caption over the value.
     text_draw(ctx, a->name, GPoint(c.x, c.y - SUB_R + 5), SUB_SMALL, ink);
-    char buf[sizeof(a->text)];
-    snprintf(buf, sizeof(buf), "%s", api_text(a));
-    int size = comp_clip(buf, SUB_TEXT + 2, SUB_SMALL, 2 * SUB_R);  // down to its caption's size
-    text_draw(ctx, buf, GPoint(c.x, c.y + (a->name[0] ? 2 : -1)), size, GColorWhite);  // no caption: centered
+    center_text(ctx, api_text(a), GPoint(c.x, c.y + (a->name[0] ? 2 : -1)), GColorWhite);  // no caption: centered
   }
 }

@@ -50,14 +50,13 @@ static void corner(GContext *ctx, const Slot *s, const struct tm *t, const char 
 }
 
 // No ring: the time across the subdial, am/pm under it, `name` (or "") above.
-// `pct`: the time's size, 100 as wide as the subdial.
-static void subdial(GContext *ctx, GPoint c, const struct tm *t, const char *name, int pct) {
+static void subdial(GContext *ctx, GPoint c, const struct tm *t, const char *name) {
   char time[8];
   const char *half = clock_text(time, sizeof(time), t);
   if (name[0]) {
     text_draw(ctx, name, GPoint(c.x, c.y - SUB_R + 5), SUB_SMALL, GColorChromeYellow);
   }
-  center_fit_text(ctx, time, GPoint(c.x, c.y + (name[0] ? 2 : half[0] ? -1 : 0)), (SUB_TEXT + 3) * pct / 100, 2 * SUB_R * pct / 100, GColorWhite);
+  center_text(ctx, time, GPoint(c.x, c.y + (name[0] ? 2 : half[0] ? -1 : 0)), GColorWhite);
   text_draw(ctx, half, GPoint(c.x, c.y + SUB_LOW + 2), SUB_SMALL - 1, GColorLightGray);
 }
 
@@ -66,21 +65,7 @@ void comp_time_draw(GContext *ctx, const Slot *s) {
 }
 
 void center_time_draw(GContext *ctx, GPoint c) {
-  subdial(ctx, c, local_now(), "", 100);
-}
-
-// Wider than the subdial: at 150% a side one still clears the hands' pin and,
-// but for a px, the ring. subTime() in config.html.
-void center_time_small_draw(GContext *ctx, GPoint c) {
-  subdial(ctx, c, local_now(), "", 75);
-}
-
-void center_time_large_draw(GContext *ctx, GPoint c) {
-  subdial(ctx, c, local_now(), "", 125);
-}
-
-void center_time_xl_draw(GContext *ctx, GPoint c) {
-  subdial(ctx, c, local_now(), "", 150);
+  subdial(ctx, c, local_now(), "");
 }
 
 // The alarm clock for a name, like the status corners (status.c): lit when
@@ -95,7 +80,7 @@ void comp_alarm_draw(GContext *ctx, const Slot *s) {
 }
 
 void center_alarm_draw(GContext *ctx, GPoint c) {
-  subdial(ctx, c, alarm_next(), words()->alarm, 100);
+  subdial(ctx, c, alarm_next(), words()->alarm);
 }
 
 void comp_zone_draw(GContext *ctx, const Slot *s, int offset, const char *name) {
@@ -103,14 +88,14 @@ void comp_zone_draw(GContext *ctx, const Slot *s, int offset, const char *name) 
 }
 
 void center_zone_draw(GContext *ctx, GPoint c, int offset, const char *name) {
-  subdial(ctx, c, zone_now(offset), name, 100);
+  subdial(ctx, c, zone_now(offset), name);
 }
 
-// One part of the time across the subdial, as big as fits.
+// One part of the time across the subdial.
 static void part(GContext *ctx, GPoint c, int v, bool zero) {
   char buf[4];
   snprintf(buf, sizeof(buf), zero ? "%02d" : "%d", v);
-  center_fit_text(ctx, buf, c, (SUB_R + 2) * 4 / 5, 2 * SUB_R, GColorWhite);
+  center_text(ctx, buf, c, GColorWhite);
 }
 
 static int hour_now(void) {
@@ -135,5 +120,5 @@ void center_minutes_plain_draw(GContext *ctx, GPoint c) {
 }
 
 void center_ampm_draw(GContext *ctx, GPoint c) {
-  center_fit_text(ctx, local_now()->tm_hour < 12 ? "AM" : "PM", c, (SUB_R + 2) * 4 / 5, 2 * SUB_R, GColorWhite);
+  center_text(ctx, local_now()->tm_hour < 12 ? "AM" : "PM", c, GColorWhite);
 }

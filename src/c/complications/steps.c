@@ -14,14 +14,32 @@ int step_pct(void) {
   return steps_today() * 100 / goal;
 }
 
-void comp_steps_draw(GContext *ctx, const Slot *s) {
+// "6,240".
+static void steps_text(char *buf, size_t n) {
   int32_t steps = steps_today();
-  char buf[12];
   if (steps >= 1000) {
-    snprintf(buf, sizeof(buf), "%d,%03d", (int)(steps / 1000), (int)(steps % 1000));
+    snprintf(buf, n, "%d,%03d", (int)(steps / 1000), (int)(steps % 1000));
   } else {
-    snprintf(buf, sizeof(buf), "%d", (int)steps);
+    snprintf(buf, n, "%d", (int)steps);
   }
+}
+
+// The count alone, like the Text complication.
+void comp_steps_text_draw(GContext *ctx, const Slot *s) {
+  char buf[12];
+  steps_text(buf, sizeof(buf));
+  comp_custom_draw(ctx, s, buf);
+}
+
+void center_steps_text_draw(GContext *ctx, GPoint c) {
+  char buf[12];
+  steps_text(buf, sizeof(buf));
+  center_text(ctx, buf, c, GColorWhite);
+}
+
+void comp_steps_draw(GContext *ctx, const Slot *s) {
+  char buf[12];
+  steps_text(buf, sizeof(buf));
   comp_fill_gauge(ctx, s, step_pct(), GColorGreen, COMP_TRACK, buf, ICON_RUNNER);
 }
 

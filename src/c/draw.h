@@ -13,7 +13,7 @@
 #define RING_COMP
 #endif
 
-// A corner's text size, sent by the config page, two bits a corner (TEXT_SIZES in config.js).
+// A corner's or subdial's text size, sent by the config page, two bits a place (TEXT_SIZES in config.js).
 typedef enum { TEXT_NORMAL, TEXT_SMALL, TEXT_LARGE, TEXT_XL } TextSize;
 
 // Drawing kit shared by the dial and every complication.
@@ -51,6 +51,7 @@ void draw_deinit(void);
 // Until set back to 100, text_draw, rect_fill and the slot_* and disc_fill shapes
 // come out `pct` % the size, around `pivot`: the subdials in a larger center.
 void draw_zoom(GPoint pivot, int pct);
+int draw_zoom_pct(void);
 
 GPoint polar(GPoint c, int32_t angle, int r);  // r px from c at a TRIG angle
 GPoint slot_point(const Slot *s, int pct, int dr);
@@ -139,6 +140,8 @@ void slot_dot(GContext *ctx, const Slot *s, int pct, int r, int edge, GColor fil
 // Text centered on `c` (cap height `size` px). Text and icons are clamped so
 // they stay on screen.
 void text_draw(GContext *ctx, const char *txt, GPoint c, int size, GColor color);
+// The same with `size` in screen px, whatever the zoom: only `c` moves with it.
+void text_draw_px(GContext *ctx, const char *txt, GPoint c, int size, GColor color);
 // Same, curved along the circle around `center` (edge labels). Not clamped.
 void text_draw_along(GContext *ctx, const char *txt, GPoint c, GPoint center, int size,
                      GColor color);

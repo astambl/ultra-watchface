@@ -86,6 +86,7 @@ var CENTER_COMPLICATIONS = [
 // a ComplicationId of its own, saved as the place's: the watch knows no families.
 // The first is the one listed in COMPLICATIONS.
 var VARIANTS = [
+  [{ label: 'Gauge', value: 1 }, { label: 'Text', value: 70 }],       // Steps
   [{ label: 'Today', value: 2 }, { label: 'Now', value: 46 }, { label: 'Feels like', value: 47 }], // Temperature
   [{ label: 'Today', value: 4 }, { label: 'Hourly', value: 39 }],     // Chance of rain
   [{ label: 'Sections', value: 7 }, { label: 'Gauge', value: 27 }],   // Air quality
@@ -95,8 +96,7 @@ var VARIANTS = [
   [{ label: 'Year', value: 38 }, { label: 'Month', value: 42 }, { label: 'Week', value: 45 }, { label: 'Day', value: 43 }], // Progress
   [{ label: 'Leading zero', value: 48 }, { label: 'No leading zero', value: 49 }], // Hours
   [{ label: 'Leading zero', value: 50 }, { label: 'No leading zero', value: 51 }], // Minutes
-  [{ label: 'Leading zero', value: 52 }, { label: 'No leading zero', value: 53 }], // Seconds
-  [{ label: 'Normal', value: 31, center: true }, { label: 'Small', value: 67 }, { label: 'Large', value: 68 }, { label: 'Extra large', value: 69 }]  // Digital time's size; `center`: subdials only
+  [{ label: 'Leading zero', value: 52 }, { label: 'No leading zero', value: 53 }]  // Seconds
 ];
 // The listed complication `id` is a kind of; itself with no kinds.
 function family(id) {
@@ -207,17 +207,18 @@ var JOINS = [
 ];
 var CLOCKWISE = ['SLOT_TL', 'SLOT_TR', 'SLOT_BR', 'SLOT_BL'];
 
-// The text size of a corner whose complication is text only: CORNER_SIZE holds
-// two bits per corner, in CLOCKWISE order. Index = TextSize in src/c/draw.h, pct
-// comp_text_cap()'s in complications.c.
+// The text size of a place whose complication is text only, two bits each:
+// CORNER_SIZE in CLOCKWISE order, CENTER_SIZE in CENTERS'. Index = TextSize in
+// src/c/draw.h, pct comp_text_cap()'s in complications.c.
 var TEXT_SIZES = [{ label: 'Normal', pct: 100 }, { label: 'Small', pct: 80 }, { label: 'Large', pct: 130 }, { label: 'Extra large', pct: 160 }];
-function cornerSize(sizes, key) {
-  var i = CLOCKWISE.indexOf(key);
-  return i < 0 ? 0 : sizes >> 2 * i & 3;
+var SIZE_AT = { SLOT_TL: 0, SLOT_TR: 2, SLOT_BR: 4, SLOT_BL: 6, CENTER_T: 0, CENTER_L: 2, CENTER_R: 4, CENTER_B: 6 };
+function sizeKey(place) { return place.indexOf('CENTER_') === 0 ? 'CENTER_SIZE' : 'CORNER_SIZE'; }
+function textSize(settings, place) {
+  return place in SIZE_AT ? settings[sizeKey(place)] >> SIZE_AT[place] & 3 : 0;
 }
-function withCornerSize(sizes, key, size) {
-  var i = CLOCKWISE.indexOf(key);
-  return sizes & ~(3 << 2 * i) | size << 2 * i;
+function setTextSize(settings, place, size) {
+  var k = sizeKey(place);
+  settings[k] = settings[k] & ~(3 << SIZE_AT[place]) | size << SIZE_AT[place];
 }
 
 // The corners as runs, each clockwise from the first whose gap before it is
@@ -279,7 +280,7 @@ var RINGS = ['Default', 'Minimal', 'Sport', 'Chronograph', 'Roman', 'Tachymeter'
 // temperature unit; the watch converts distance and elevation. Colors are GColor8 argb (0xC0 = black,
 // 0xF8 = chrome yellow); a hand or band color of 0 follows the scheme. LANG: 0
 // follows the watch's language, else a LANG_CODES index + 1 (i18n.js).
-var DEFAULTS = { SLOT_TL: 1, SLOT_TR: 2, SLOT_BL: 3, SLOT_BR: 4, CENTER_T: 14, CENTER_L: 10, CENTER_R: 12, CENTER_B: 6, SCHEME: 0, UNITS: 0, STEP_GOAL: 10000, SECONDS: 0, SWEEP: 0, SHAKE_HIDE: 0, SAVER: 0, SQUARE: 0, LANG: 0, WEEK_START: 0, JOIN: 0, CORNER_SIZE: 0,
+var DEFAULTS = { SLOT_TL: 1, SLOT_TR: 2, SLOT_BL: 3, SLOT_BR: 4, CENTER_T: 14, CENTER_L: 10, CENTER_R: 12, CENTER_B: 6, SCHEME: 0, UNITS: 0, STEP_GOAL: 10000, SECONDS: 0, SWEEP: 0, SHAKE_HIDE: 0, SAVER: 0, SQUARE: 0, LANG: 0, WEEK_START: 0, JOIN: 0, CORNER_SIZE: 0, CENTER_SIZE: 0,
   BG_COLOR: 0xC0, ACCENT_COLOR: 0xF8, HANDS: 0, RING: 0, BAND_COLOR: 0, HAND_COLOR: 0, MINUTE_COLOR: 0, SECOND_COLOR: 0, SLOT_RING: 0,
   // The Time zone complication's zone, per place: ZONE_ + the SLOT_/CENTER_ suffix, a ZONES value.
   ZONE_TL: 'UTC', ZONE_TR: 'UTC', ZONE_BL: 'UTC', ZONE_BR: 'UTC', ZONE_T: 'UTC', ZONE_L: 'UTC', ZONE_R: 'UTC', ZONE_B: 'UTC', ZONE_RING: 'UTC',
@@ -472,7 +473,7 @@ function value(k, v) {
   if (k === 'JOIN') {
     return Number(v) & 15;
   }
-  if (k === 'CORNER_SIZE') {
+  if (k === 'CORNER_SIZE' || k === 'CENTER_SIZE') {
     return Number(v) & 255;
   }
   if (k === 'WEEK_START') {
@@ -490,6 +491,12 @@ function withDefaults(saved) {
     if (s[p.key] === PLAIN_ID) {
       s[p.key] = DATE_ID;
       s['DATE_' + p.key.split('_')[1]] = 1;
+    }
+  });
+  CENTERS.forEach(function (p) {  // Digital time's sizes were kinds of their own
+    if (s[p.key] >= 67 && s[p.key] <= 69) {
+      setTextSize(s, p.key, s[p.key] - 66);
+      s[p.key] = 31;
     }
   });
   PLACES.forEach(function (p) {
@@ -537,7 +544,7 @@ if (typeof module === 'object') {
   module.exports = {
     SETTINGS_KEY: SETTINGS_KEY, COMPLICATIONS: COMPLICATIONS, CENTER_COMPLICATIONS: CENTER_COMPLICATIONS, ALARM_PLATFORMS: ALARM_PLATFORMS,
     CORNERS: CORNERS, CENTERS: CENTERS, RING_PLACE: RING_PLACE, NO_RING_PLATFORMS: NO_RING_PLATFORMS, PLACES: PLACES, textMax: textMax, SCHEMES: SCHEMES, SCHEME_ACCENT: SCHEME_ACCENT, HANDS: HANDS, RINGS: RINGS, VARIANTS: VARIANTS, family: family, ZONES: ZONES, zone: zone, DATE_ID: DATE_ID, DATE_FORMATS: DATE_FORMATS, yearDays: yearDays, yearDay: yearDay, isoWeek: isoWeek,
-    weekNumber: weekNumber, WEEK_STARTS: WEEK_STARTS, JOINS: JOINS, runs: runs, TEXT_SIZES: TEXT_SIZES, cornerSize: cornerSize, withCornerSize: withCornerSize, COUNT_ID: COUNT_ID, countDay: countDay,
+    weekNumber: weekNumber, WEEK_STARTS: WEEK_STARTS, JOINS: JOINS, runs: runs, TEXT_SIZES: TEXT_SIZES, textSize: textSize, setTextSize: setTextSize, COUNT_ID: COUNT_ID, countDay: countDay,
     API_ID: API_ID, API_MAX: API_MAX, API_TYPES: API_TYPES, PLUGIN_ID: PLUGIN_ID, PLUGIN_MAX: PLUGIN_MAX, WEATHER_FREQS: WEATHER_FREQS,
     DEFAULTS: DEFAULTS, clean: clean, cleanCut: cleanCut, cleanText: cleanText, pluginText: pluginText, pluginFill: pluginFill, pluginShows: pluginShows, PLUGIN_PATTERN: PLUGIN_PATTERN, withDefaults: withDefaults, savedSettings: savedSettings, toMessage: toMessage
   };

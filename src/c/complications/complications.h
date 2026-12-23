@@ -70,9 +70,10 @@ typedef enum {
   COMP_QUIET,     // quiet time on or off
   COMP_PLUGIN,    // first of PLUGIN_MAX plugin complications, drawn like the API ones (api.c)
   COMP_PLUGIN_LAST = COMP_PLUGIN + PLUGIN_MAX - 1,
-  COMP_TIME_SMALL, // subdials only: COMP_TIME in other sizes
+  COMP_TIME_SMALL, // retired: older saves, a subdial's COMP_TIME at a size, center_size's now
   COMP_TIME_LARGE,
   COMP_TIME_XL,
+  COMP_STEPS_TEXT, // the count alone
   COMP_COUNT
 } ComplicationId;
 
@@ -114,6 +115,7 @@ uint32_t complication_stamp(ComplicationId id, const struct tm *t);
 #define COMP_TRACK  GColorOxfordBlue
 
 void comp_steps_draw(GContext *ctx, const Slot *s);
+void comp_steps_text_draw(GContext *ctx, const Slot *s);
 void comp_temp_draw(GContext *ctx, const Slot *s);
 void comp_temp_now_draw(GContext *ctx, const Slot *s);
 void comp_feels_draw(GContext *ctx, const Slot *s);
@@ -207,6 +209,7 @@ Slot center_ring(GPoint c);
 void center_gauge(GContext *ctx, GPoint c, int pct, GColor fill);
 
 void center_steps_draw(GContext *ctx, GPoint c);
+void center_steps_text_draw(GContext *ctx, GPoint c);
 void center_temp_draw(GContext *ctx, GPoint c);
 void center_temp_now_draw(GContext *ctx, GPoint c);
 void center_feels_draw(GContext *ctx, GPoint c);
@@ -227,9 +230,6 @@ void center_uv_gauge_draw(GContext *ctx, GPoint c);
 void center_calories_draw(GContext *ctx, GPoint c);
 void center_calories_active_draw(GContext *ctx, GPoint c);
 void center_time_draw(GContext *ctx, GPoint c);
-void center_time_small_draw(GContext *ctx, GPoint c);
-void center_time_large_draw(GContext *ctx, GPoint c);
-void center_time_xl_draw(GContext *ctx, GPoint c);
 void center_hours_draw(GContext *ctx, GPoint c);
 void center_hours_plain_draw(GContext *ctx, GPoint c);
 void center_minutes_draw(GContext *ctx, GPoint c);
@@ -270,6 +270,11 @@ int comp_fit_text(const Slot *s, char *buf, size_t n, const char *txt, int size,
 // Cap height `cap` at the corner's picked text size. For text-only complications: with
 // Extra large the text still clears the dial and the screen's edge.
 int comp_text_cap(const Slot *s, int cap);
+// A text-only subdial's text, centered on c, at its picked size: the corners' four
+// sizes in screen px, whatever the ring. Where the center is too small for Extra
+// large (a time across a side subdial), all four come down together. The same
+// height for every text; only one wider than a time shrinks, then is cut short with "...".
+void center_text(GContext *ctx, const char *txt, GPoint c, GColor color);
 // Text centered on c, `size` at most, shrunk to fit `width`.
 void center_fit_text(GContext *ctx, const char *txt, GPoint c, int size, int width, GColor color);
 

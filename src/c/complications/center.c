@@ -19,7 +19,7 @@ void center_gauge(GContext *ctx, GPoint c, int pct, GColor fill) {
 typedef void (*Subdial)(GContext *ctx, GPoint c);
 
 static const Subdial SUBDIAL[COMP_COUNT] = {
-  [COMP_STEPS] = center_steps_draw,
+  [COMP_STEPS] = center_steps_draw, [COMP_STEPS_TEXT] = center_steps_text_draw,
   [COMP_TEMP] = center_temp_draw, [COMP_TEMP_NOW] = center_temp_now_draw, [COMP_FEELS] = center_feels_draw,
   [COMP_RAIN] = center_rain_draw, [COMP_AQI] = center_aqi_draw,
   [COMP_BATTERY] = center_battery_draw, [COMP_HEART] = center_heart_draw,
@@ -30,8 +30,7 @@ static const Subdial SUBDIAL[COMP_COUNT] = {
   [COMP_WIND] = center_wind_draw,
   [COMP_AQI_GAUGE] = center_aqi_gauge_draw, [COMP_UV_GAUGE] = center_uv_gauge_draw,
   [COMP_CALORIES] = center_calories_draw, [COMP_CALORIES_ACTIVE] = center_calories_active_draw,
-  [COMP_TIME_SMALL] = center_time_small_draw, [COMP_TIME_LARGE] = center_time_large_draw,
-  [COMP_TIME_XL] = center_time_xl_draw,
+  [COMP_TIME_SMALL] = center_time_draw, [COMP_TIME_LARGE] = center_time_draw, [COMP_TIME_XL] = center_time_draw,
   [COMP_TIME] = center_time_draw, [COMP_SLEEP] = center_sleep_draw,
   [COMP_ACTIVE] = center_active_draw, [COMP_MOON] = center_moon_draw,
   [COMP_LOCATION] = center_location_draw,
@@ -46,6 +45,35 @@ static const Subdial SUBDIAL[COMP_COUNT] = {
   [COMP_ALARM] = center_alarm_draw,
   [COMP_BLUETOOTH] = center_bluetooth_draw, [COMP_QUIET] = center_quiet_draw,
 };
+
+static TextSize s_size;  // the subdial being drawn's
+
+// CenterPos `i`'s text size.
+static void pick_size(int i) {
+  uint8_t id = g_settings.center[i];
+  s_size = id >= COMP_TIME_SMALL && id <= COMP_TIME_XL ? TEXT_SMALL + (id - COMP_TIME_SMALL) : g_settings.center_size >> (2 * i) & 3;
+}
+
+static int size_cap(TextSize size) {
+  Slot s = { .size = size };
+  return comp_text_cap(&s, COMP_TEXT + 2);
+}
+
+void center_text(GContext *ctx, const char *txt, GPoint c, GColor color) {
+  // At 3 radii wide a side one still clears the hands' pin and, but for a px, the ring.
+  int room = 3 * SUB_R * draw_zoom_pct() / 100;
+  int xl = size_cap(TEXT_XL), fits = comp_fit("00:00", xl, room);
+  int cap = size_cap(s_size) * fits / xl;
+  // Cut short below 3/4 of its size, but never one that is whole at the normal size.
+  int min = cap * 3 / 4, normal = size_cap(TEXT_NORMAL) * fits / xl * 3 / 4;
+  char buf[48];
+  snprintf(buf, sizeof(buf), "%s", txt);
+  if (min > normal && comp_fit(buf, cap, room) >= normal) {
+    min = normal;
+  }
+  int size = comp_clip(buf, cap, min, room);
+  text_draw_px(ctx, buf, c, size, color);
+}
 
 // The subdial at CenterPos `i`.
 static GPoint subdial_at(GPoint c, int i) {
@@ -72,7 +100,8 @@ void center_seconds_draw(GContext *ctx, GPoint c, int sec, bool running, GColor 
       if (running) {
         snprintf(buf, sizeof(buf), id == COMP_SECONDS ? "%02d" : "%d", sec);
       }
-      center_fit_text(ctx, buf, subdial_at(c, i), (SUB_R + 2) * 4 / 5, 2 * SUB_R, color);
+      pick_size(i);
+      center_text(ctx, buf, subdial_at(c, i), color);
     }
   }
 }
@@ -81,6 +110,7 @@ void center_draw(GContext *ctx, GPoint c) {
   for (int i = 0; i < CENTER_POS_COUNT; i++) {
     uint8_t id = g_settings.center[i];
     GPoint at = subdial_at(c, i);
+    pick_size(i);
     if (id == COMP_CUSTOM) {
       center_custom_draw(ctx, at, g_settings.center_text[i]);
     } else if (id == COMP_ZONE) {

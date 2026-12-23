@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- **Corner text size:** a corner with text alone (Text, Digital time, Time zone, Location, and custom and plugin complications of type Text) comes in Small, Normal, Large and Extra large, picked per corner. Text too long for the corner still shrinks to fit; a custom or plugin one too long even at Normal is cut short sooner when larger.
+- **Text size:** corners and subdials that show text alone come in Small, Normal, Large and Extra large, picked per place, a size the same height everywhere. Before, each subdial had its own, and it changed with the length of the text.
 - **Steps subdial:** Steps can go in a center subdial too: the count, the step goal around it and a runner under it.
-- **Digital time size:** the Digital time subdial comes in Small, Normal, Large and Extra large, picked beside it.
+- **Steps as text:** Steps gets a picker beside it: Gauge, as before, or Text, the count alone. Corners, subdials and the ring.
+- **Sleep:** the subdial drops its SLEEP caption; the time slept is centered and larger.
 - **No ring:** Ring gets a None: no ticks, numerals or circles. The subdials and hands are as large as with Minimal, and a ring complication still shows if you pick one.
 
 ## 3.2.0

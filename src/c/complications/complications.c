@@ -5,6 +5,7 @@ typedef void (*ComplicationDraw)(GContext *ctx, const Slot *s);
 
 static const ComplicationDraw DRAW[COMP_COUNT] = {
   [COMP_STEPS]   = comp_steps_draw,
+  [COMP_STEPS_TEXT] = comp_steps_text_draw,
   [COMP_TEMP]    = comp_temp_draw,
   [COMP_TEMP_NOW] = comp_temp_now_draw,
   [COMP_FEELS]   = comp_feels_draw,
@@ -129,7 +130,8 @@ uint32_t complication_stamp(ComplicationId id, const struct tm *t) {
       }
       return shown;
     }
-    case COMP_STEPS: {
+    case COMP_STEPS:
+    case COMP_STEPS_TEXT: {
       return health(HealthMetricStepCount);
     }
     // Distance and calories have the step goal's bar, a % at a time. The distance

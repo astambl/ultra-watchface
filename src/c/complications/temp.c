@@ -60,18 +60,18 @@ static void degrees(char buf[16], int t) {
   }
 }
 
-// The temperature alone, large, along the arc's middle.
+// The temperature alone along the arc's middle.
 void comp_temp_now_draw(GContext *ctx, const Slot *s) {
   char now[16];
   degrees(now, g_weather.temp);
-  text_draw_along(ctx, now, slot_mid(s, 0), s->center, COMP_TEXT + 6, GColorWhite);
+  text_draw_along(ctx, now, slot_mid(s, 0), s->center, comp_text_cap(s, COMP_TEXT + 2), GColorWhite);
 }
 
 // No ring: the temperature across the subdial.
 void center_temp_now_draw(GContext *ctx, GPoint c) {
   char now[16];
   degrees(now, g_weather.temp);
-  center_fit_text(ctx, now, c, (SUB_R + 2) * 4 / 5, 2 * SUB_R, GColorWhite);
+  center_text(ctx, now, c, GColorWhite);
 }
 
 // "24° 21°" centered on the arc: what it feels like, large, then the temperature

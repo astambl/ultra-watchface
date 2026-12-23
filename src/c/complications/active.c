@@ -22,6 +22,6 @@ void center_active_draw(GContext *ctx, GPoint c) {
   char buf[16];
   snprintf(buf, sizeof(buf), "%d", active_minutes());
   center_fit_text(ctx, words()->active, GPoint(c.x, c.y - SUB_R + 5), SUB_SMALL - 1, 2 * SUB_R - 4, GColorYellow);
-  center_fit_text(ctx, buf, GPoint(c.x, c.y + 1), SUB_TEXT + 3, 2 * SUB_R - 4, GColorWhite);
+  center_text(ctx, buf, GPoint(c.x, c.y + 2), GColorWhite);
   text_draw(ctx, "MIN", GPoint(c.x, c.y + SUB_LOW + 2), SUB_SMALL + 1, GColorWhite);
 }

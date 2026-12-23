@@ -11,7 +11,7 @@ void center_fit_text(GContext *ctx, const char *txt, GPoint c, int size, int wid
   text_draw(ctx, txt, c, comp_fit(txt, size, width), color);
 }
 
-// Monogram (4 characters at most, see Settings): as big as fits across the subdial.
+// Monogram (4 characters at most, see Settings).
 void center_custom_draw(GContext *ctx, GPoint c, const char *txt) {
-  center_fit_text(ctx, txt, c, (SUB_R + 2) * 4 / 5, 2 * SUB_R, GColorWhite);  // 14 on emery
+  center_text(ctx, txt, c, GColorWhite);
 }

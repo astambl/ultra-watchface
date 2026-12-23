@@ -32,6 +32,10 @@ void draw_zoom(GPoint pivot, int pct) {
   s_zoom = pct;
 }
 
+int draw_zoom_pct(void) {
+  return s_zoom;
+}
+
 static int32_t zoom(int32_t v) {
   return v * s_zoom / 100;
 }
@@ -594,11 +598,14 @@ static GPoint clamp_to_screen(GPoint c, int hw, int hh) {
 }
 
 void text_draw(GContext *ctx, const char *txt, GPoint c, int size, GColor color) {
+  text_draw_px(ctx, txt, c, zoom(size), color);
+}
+
+void text_draw_px(GContext *ctx, const char *txt, GPoint c, int size, GColor color) {
   if (!s_font || !txt[0]) {
     return;
   }
   c = zoom_point(c);
-  size = zoom(size);
   if (s_measuring) {
     measure_point(c, text_width(txt, size) / 2);
     return;

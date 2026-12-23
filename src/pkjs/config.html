@@ -471,10 +471,10 @@
 		return { type: p.type, name: name, text: text, pct: last ? last.API_PCT : 42,
 			min: last ? last.API_MIN : "0", max: last ? last.API_MAX : "100", color: p.color || 0 };
 	}
-	// Text, digital time, time zone, location, and a custom or plugin one of type Text: a corner's has a size picker
-	function textOnly(id) {
-		return [14, 31, 32, 36].indexOf(id) >= 0 || isApi(id) && (settings.APIS[id - API_ID] || {}).type === 0 ||
-			isPlugin(id) && (settings.PLUGINS[id - PLUGIN_ID] || {}).type === 0;
+	// Text alone, custom and plugin ones of type Text too: a corner's or a subdial's has a size picker
+	function textOnly(id, place) {
+		return (place.indexOf("CENTER_") === 0 ? [14, 31, 32, 33, 34, 36, 46, 48, 49, 50, 51, 52, 53, 54, 56, 70] : [14, 31, 32, 36, 46, 70]).indexOf(id) >= 0 ||
+			isApi(id) && (settings.APIS[id - API_ID] || {}).type === 0 || isPlugin(id) && (settings.PLUGINS[id - PLUGIN_ID] || {}).type === 0;
 	}
 	function isPlugin(id) { return id >= PLUGIN_ID && id < PLUGIN_ID + PLUGIN_MAX; }
 	// The installed plugins' readings (plugin.js catalogue())
@@ -523,7 +523,7 @@
 		gabbro: { w: 260, h: 260, DIAL_R: 102, NUM_R_BIG: 81, NUM_R: 84, NUM_BIG: 18, NUM_SMALL: 12, INNER_R: 59, CHRONO_NUM: 9, SCALE: 100,
 			COMP_R: 118, COMP_T: 6, COMP_SPAN: 65, COMP_LEAD: 32.5, SUB_D: 35, SUB_R: 17, SUB_TEXT: 9, SUB_SMALL: 7, SUB_LOW: 11, TEXT: 11, ICON: 12, round: true },
 		chalk: { w: 180, h: 180, DIAL_R: 83, NUM_R_BIG: 68, NUM_R: 61, NUM_BIG: 13, NUM_SMALL: 8, INNER_R: 48, CHRONO_NUM: 7, SCALE: 88,
-			SUB_D: 27, SUB_R: 14, SUB_TEXT: 7, SUB_SMALL: 6, SUB_LOW: 9, round: true, lite: true },
+			SUB_D: 27, SUB_R: 14, SUB_TEXT: 7, SUB_SMALL: 6, SUB_LOW: 9, TEXT: 7, round: true, lite: true },
 		basalt: LITE,
 		diorite: Object.assign({ bw: true }, LITE),
 		flint: Object.assign({ bw: true }, LITE)
@@ -682,6 +682,7 @@
 	});
 	// weather_icon() in weather.c, icons in ICON_SUN.. order
 	var CONDITION_ICON = ["sun", "moon", "sun_cloud", "moon_cloud", "cloud", "fog", "rain", "snow", "storm"][weather.CONDITION];
+	function stepsText() { return String(STEPS).replace(/(\d)(\d{3})$/, "$1,$2"); }
 	function stepPct() { return Math.trunc(STEPS * 100 / settings.STEP_GOAL); }
 	// BANDS in aqi.c
 	var AQI = weather.AQI === undefined ? -1 : weather.AQI;
@@ -1172,9 +1173,13 @@
 			// measured first, then drawn with the same one (C passes it by value).
 			s = Object.assign({}, s);
 			var id = settings[k];
-			s.pct = textOnly(id) ? TEXT_SIZES[cornerSize(settings.CORNER_SIZE, k)].pct : 100;
+			s.pct = textOnly(id, k) ? TEXT_SIZES[textSize(settings, k)].pct : 100;
 			if (id === 1) {
 				bar(s, stepPct(), C.green, String(STEPS), "runner");
+			}
+			// comp_steps_text_draw: the count alone
+			if (id === 70) {
+				alongFit(s, stepsText());
 			}
 			// conditions.c: the icon toward the corner, "21° CLOUDY" along the arc; round: the icon leads it
 			if ((id === 12 || id === 40) && CONDITION_ICON) {
@@ -1184,7 +1189,7 @@
 			}
 			// comp_temp_now_draw: large along the arc's middle
 			if (id === 46) {
-				along(degrees(weather.TEMP), mid(s), s.r, g.TEXT + 6, C.white);
+				along(degrees(weather.TEMP), mid(s), s.r, textCap(s, g.TEXT + 2), C.white);
 			}
 			// comp_feels_draw: "24° 21°" centered on the arc, the temperature smaller and dimmer
 			if (id === 47) {
@@ -1562,13 +1567,34 @@
 				text(t, p, Math.min(cap, width * 0.7 / (t.length * 0.6)), col, 0);
 			}
 		}
-		// subdial() in clock.c: the time, `pct` % the subdial's width
-		function subTime(c, pct) {
-			fit(clock(now.getHours(), now.getMinutes()), c, Math.trunc((ST + 3) * pct / 100), Math.trunc(2 * g.SUB_R * pct / 100), C.white);
+		// center_text(): a text-only subdial's, the corners' sizes in screen px, all four
+		// smaller where a time at the largest is wider than the room
+		var ZOOM = reach.center / g.INNER_R, ROOM = 3 * g.SUB_R * ZOOM, centerAt;
+		function pxCap(size) { return Math.trunc((g.TEXT + 2) * TEXT_SIZES[size].pct / 100); }
+		function centerFit(t, cap) {  // the watch font's widths: digits, and the narrow ones
+			var w = 0;
+			for (var i = 0; i < t.length; i++) {
+				w += ".,:' ".indexOf(t[i]) >= 0 ? 0.36 : 0.85;
+			}
+			return Math.trunc(Math.min(cap, ROOM / (w || 1)));
+		}
+		function centerText(t, p, col) {
+			var fits = centerFit("00:00", pxCap(3)), cap = Math.trunc(pxCap(textSize(settings, centerAt)) * fits / pxCap(3));
+			var min = Math.trunc(cap * 3 / 4), normal = Math.trunc(Math.trunc(pxCap(0) * fits / pxCap(3)) * 3 / 4), size = centerFit(t, cap);
+			if (min > normal && size >= normal) {
+				min = normal;
+			}
+			for (var n = t.length - 3; size < min && n > 0; n--) {
+				t = t.slice(0, n).trim() + "...";
+				size = centerFit(t, cap);
+			}
+			if (t) {
+				text(t, p, Math.max(size, min) / ZOOM, col, 0);
+			}
 		}
 		// part() in clock.c: one part of the time across the subdial; -1: "--"
 		function part(c, v, zero, col) {
-			fit(v < 0 ? "--" : zero ? ("0" + v).slice(-2) : String(v), c, (g.SUB_R + 2) * 4 / 5, 2 * g.SUB_R, col);
+			centerText(v < 0 ? "--" : zero ? ("0" + v).slice(-2) : String(v), c, col);
 		}
 		// center_range_draw: min and max under the value, a name above it
 		function subRange(c, pct, min, max, value, name, cols) {
@@ -1604,14 +1630,13 @@
 				return text(a.name, [c[0], c[1] + SL], SS, C.white, 0);
 			}
 			text(a.name, [c[0], c[1] - g.SUB_R + 5], SS, ink, 0);
-			var cut = clip(a.text || "", ST + 2, SS, 2 * g.SUB_R);  // down to its caption's size
-			text(cut[0], [c[0], c[1] + (a.name ? 2 : -1)], cut[1], C.white, 0);
+			centerText(a.text || "", [c[0], c[1] + (a.name ? 2 : -1)], C.white);
 		}
 		var SUBDIAL = {
 			// center_custom_draw: up to 4 characters, as big as fits across the ring
-			14: function (c, t) { fit(t, c, Math.trunc((g.SUB_R + 2) * 4 / 5), 2 * g.SUB_R, C.white); },
+			14: function (c, t) { centerText(t, c, C.white); },
 			// center_temp_now_draw, center_feels_draw: no ring
-			46: function (c) { fit(degrees(weather.TEMP), c, Math.trunc((g.SUB_R + 2) * 4 / 5), 2 * g.SUB_R, C.white); },
+			46: function (c) { centerText(degrees(weather.TEMP), c, C.white); },
 			47: function (c) {
 				fit(degrees(weather.FEELS), [c[0], c[1] - 2], ST + 3, 2 * g.SUB_R, C.white);
 				text(degrees(weather.TEMP), [c[0], c[1] + SL + 1], SS, C.lg, 0);
@@ -1694,6 +1719,8 @@
 				icon("heart", c, g.SUB_R + 4, C.red);
 				text(String(BPM), [c[0], c[1] + Math.trunc(g.SUB_R / 2) + 1], ST, C.white, 0);
 			},
+			// center_steps_text_draw: the count alone
+			70: function (c) { centerText(stepsText(), c, C.white); },
 			1: function (c) {
 				gauge(c, stepPct(), C.green);
 				fit(String(STEPS), [c[0], c[1] - 1], ST + 1, INNER, C.white);
@@ -1737,7 +1764,7 @@
 			52: function (c) { part(c, settings.SECONDS ? now.getSeconds() : -1, true, C.accent); },
 			53: function (c) { part(c, settings.SECONDS ? now.getSeconds() : -1, false, C.accent); },
 			// center_ampm_draw
-			54: function (c) { fit(now.getHours() < 12 ? "AM" : "PM", c, (g.SUB_R + 2) * 4 / 5, 2 * g.SUB_R, C.white); },
+			54: function (c) { centerText(now.getHours() < 12 ? "AM" : "PM", c, C.white); },
 			// center_beat_draw: the beats, a small @ under them
 			24: function (c) {
 				text(beats(now), [c[0], c[1] - 3], ST + 2, C.white, 0);
@@ -1780,30 +1807,26 @@
 				subRange(c, pv.pct, pv.min, pv.max, pv.value, pv.unit, PRESS_COLS);
 			},
 			// center_time_draw, center_zone_draw: the time across the subdial, the zone's name above
-			31: function (c) { subTime(c, 100); },
-			67: function (c) { subTime(c, 75); },
-			68: function (c) { subTime(c, 125); },
-			69: function (c) { subTime(c, 150); },
+			31: function (c) { centerText(clock(now.getHours(), now.getMinutes()), c, C.white); },
 			// center_alarm_draw: the time zone's, named ALARM
 			56: function (c) {
 				text(W.alarm, [c[0], c[1] - g.SUB_R + 5], SS, C.accent, 0);
-				fit(clock(7, 0), [c[0], c[1] + 2], ST + 3, 2 * g.SUB_R, C.white);
+				centerText(clock(7, 0), [c[0], c[1] + 2], C.white);
 			},
 			// center_bluetooth_draw, center_quiet_draw: the icon big, ON under it
 			57: function (c) { icon("bluetooth", [c[0], c[1] - 2], g.SUB_R + 2, C.picton); text(W.on, [c[0], c[1] + SL + 2], SS, C.white, 0); },
 			58: function (c) { icon("quiet", [c[0], c[1] - 2], g.SUB_R + 2, C.lavender); text(W.on, [c[0], c[1] + SL + 2], SS, C.white, 0); },
 			32: function (c, t, z) {
 				text(z.name, [c[0], c[1] - g.SUB_R + 5], SS, C.accent, 0);
-				fit(zoneClock(now, z.offset), [c[0], c[1] + 2], ST + 3, 2 * g.SUB_R, C.white);
+				centerText(zoneClock(now, z.offset), [c[0], c[1] + 2], C.white);
 			},
 			// center_sleep_draw, center_active_draw: a caption, the value under it
 			33: function (c) {
-				fit(W.sleep, [c[0], c[1] - g.SUB_R + 5], SS - 1, 2 * g.SUB_R - 4, "#AA55FF");
-				fit(sleepText(), [c[0], c[1] + 2], ST + 2, 2 * g.SUB_R - 4, C.white);
+				centerText(sleepText(), c, C.white);
 			},
 			34: function (c) {
 				fit(W.active, [c[0], c[1] - g.SUB_R + 5], SS - 1, 2 * g.SUB_R - 4, C.yellow);
-				fit(String(ACTIVE_MIN), [c[0], c[1] + 1], ST + 3, 2 * g.SUB_R - 4, C.white);
+				centerText(String(ACTIVE_MIN), [c[0], c[1] + 2], C.white);
 				text("MIN", [c[0], c[1] + SL + 2], SS + 1, C.white, 0);
 			},
 			// center_moon_draw, moon_fill(): the limb down the lit side, back up the terminator's half ellipse
@@ -1833,6 +1856,7 @@
 		// draw_zoom(): grown around the face center to fill the ring's
 		out.push('<g transform="translate(' + cx + " " + cy + ") scale(" + f(reach.center / g.INNER_R) + ") translate(" + -cx + " " + -cy + ')">');
 		for (var pos in SUBDIAL_AT) {
+			centerAt = pos;
 			if (isApi(settings[pos])) {
 				apiSubdial(SUBDIAL_AT[pos], apiView(settings[pos] - API_ID));
 			} else if (isPlugin(settings[pos])) {
@@ -2033,7 +2057,7 @@
 				i.value = settings[i.dataset.variant];
 			}
 		});
-		[].forEach.call(document.querySelectorAll("[data-size]"), function (i) { i.hidden = !textOnly(settings[i.dataset.size]); });
+		[].forEach.call(document.querySelectorAll("[data-size]"), function (i) { i.hidden = !textOnly(settings[i.dataset.size], i.dataset.size); });
 		[].forEach.call(document.querySelectorAll("[data-range]"), function (l) { l.hidden = settings.APIS[l.dataset.range].type === 0; });
 		$("api-add").hidden = settings.APIS.length >= API_MAX;
 		[].forEach.call(document.querySelectorAll("[data-prange]"), function (l) { l.hidden = settings.PLUGINS[l.dataset.prange].type === 0; });
@@ -2079,10 +2103,10 @@
 				optionList(DATE_FORMATS.map(function (label, i) { return { label: _(label), value: i }; }), settings["DATE_" + at]) + "</select>" +
 				'<input type="date" data-count="COUNT_' + at + '" data-slot-key="' + c.key + '" value="' + esc(settings["COUNT_" + at]) +
 				'" min="1970-01-02" max="2059-09-18" aria-label="' + _("{0} date", label) + '">' +
-				VARIANTS.filter(function (v) { return !v[0].center || c.key.indexOf("CENTER_") === 0; }).map(function (v) {
+				VARIANTS.map(function (v) {
 					return '<select data-variant="' + c.key + '" data-family="' + v[0].value + '" aria-label="' + _("{0} kind", label) + '">' + optionList(said(v), settings[c.key]) + "</select>";
-				}).join("") + (CELLS[c.key] ? '<select data-size="' + c.key + '" aria-label="' + _("{0} text size", label) + '">' +
-				optionList(TEXT_SIZES.map(function (z, i) { return { label: _(z.label), value: i }; }), cornerSize(settings.CORNER_SIZE, c.key)) + "</select>" : "") + "</label>";
+				}).join("") + (c.key in SIZE_AT ? '<select data-size="' + c.key + '" aria-label="' + _("{0} text size", label) + '">' +
+				optionList(TEXT_SIZES.map(function (z, i) { return { label: _(z.label), value: i }; }), textSize(settings, c.key)) + "</select>" : "") + "</label>";
 		}).join("");
 	}
 	function buildPickers() {
@@ -2349,7 +2373,7 @@
 		} else if (e.target.dataset.variant) {
 			settings[e.target.dataset.variant] = +e.target.value;
 		} else if (e.target.dataset.size) {
-			settings.CORNER_SIZE = withCornerSize(settings.CORNER_SIZE, e.target.dataset.size, +e.target.value);
+			setTextSize(settings, e.target.dataset.size, +e.target.value);
 		}
 		edited();
 	});
