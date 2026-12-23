@@ -1,0 +1,42 @@
+# Builds the watchface and puts the .pbw on the "no-ring-build" release,
+# to download on a phone and open with the Pebble app.
+name: Build watchface
+
+on:
+  push:
+    branches: [no-ring]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the Pebble SDK
+        run: |
+          pip install pebble-tool
+          mkdir -p ~/.pebble-sdk && touch ~/.pebble-sdk/NO_TRACKING
+          pebble sdk install latest
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publish the .pbw
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/*.pbw ultra-no-ring.pbw
+          gh release view no-ring-build >/dev/null 2>&1 ||
+            gh release create no-ring-build --prerelease --target "$GITHUB_SHA" \
+              --title "Ultra with no-ring option" \
+              --notes "Test build of the no-ring branch. Download the .pbw on your phone and open it with the Pebble app."
+          gh release upload no-ring-build ultra-no-ring.pbw --clobber
