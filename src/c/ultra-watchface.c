@@ -163,11 +163,16 @@ static bool banded(void) {
          g_settings.ring == RING_COMPASS;
 }
 
+// Minimal, and none: laid out the same, minimal's ticks aside.
+static bool bare(void) {
+  return g_settings.ring == RING_MINIMAL || g_settings.ring == RING_NONE;
+}
+
 // Per ring: the radius of the empty center the subdials fill, and how far each hand runs.
 typedef struct { int16_t center, hour, minute, second; } Reach;
 
 static Reach reach(void) {
-  if (g_settings.ring == RING_MINIMAL) {
+  if (bare()) {
     // Minute hand to the ticks, the hour hand 10px short of them and 15% shorter again.
     int in = RING_OUT - MIN_TICK;
     return (Reach){ in - 4, (in - 10) * 8.5 / 10, in, RING_OUT - MIN_TICK / 2 };
@@ -200,7 +205,7 @@ typedef struct { int16_t r, in, out; int32_t step; GColor fill; bool on_band; } 
 #if defined(RING_COMP)
 static Track track(void) {
   int band_in = RING_OUT - CHR_BAND - CHR_INSET;
-  if (g_settings.ring == RING_MINIMAL) {
+  if (bare()) {
     // No band: the ticks go to the background.
     return (Track){ RING_OUT - MIN_TICK / 2, RING_OUT - MIN_TICK - 1, RING_OUT + 1, DEG(6), GColorBlack, false };
   }
@@ -360,6 +365,9 @@ static void draw_compass(GContext *ctx, GPoint c) {
 }
 
 static void draw_dial(GContext *ctx, GPoint c) {
+  if (g_settings.ring == RING_NONE) {
+    return;
+  }
   if (g_settings.ring == RING_MINIMAL) {
     return draw_minimal(ctx, c);
   }

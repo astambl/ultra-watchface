@@ -33,8 +33,9 @@ typedef enum { HANDS_LINE, HANDS_BAR, HANDS_OUTLINE, HANDS_POINTER, HANDS_SWORD,
 // Roman numerals along the dial. Tachymeter: ticks for the seconds around a
 // band in the accent, 10..60 on it and a dot between each; the larger center too.
 // Compass: chronograph's band as a compass bezel, N E S W and the
-// degrees between on it. Fixed: it does not turn to north.
-typedef enum { RING_DEFAULT, RING_MINIMAL, RING_SPORT, RING_CHRONO, RING_ROMAN, RING_TACHY, RING_COMPASS, RING_COUNT } RingStyle;
+// degrees between on it. Fixed: it does not turn to north. None: nothing drawn,
+// laid out as minimal. Sent by the config page (RINGS in config.js): append only.
+typedef enum { RING_DEFAULT, RING_MINIMAL, RING_SPORT, RING_CHRONO, RING_ROMAN, RING_TACHY, RING_COMPASS, RING_NONE, RING_COUNT } RingStyle;
 
 typedef struct {
   uint8_t slots[SLOT_POS_COUNT];   // ComplicationId per corner

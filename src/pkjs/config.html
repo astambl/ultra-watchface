@@ -1322,7 +1322,8 @@
 		// RING_OUT.. and reach() in ultra-watchface.c: the empty center's radius and how far each hand runs, per ring
 		var OUT = g.DIAL_R + 4, MIN_TICK = PX(8), CHR_BAND = PX(22), CHR_INSET = PX(4), secondCol = handColor("SECOND_COLOR", C.accent);
 		var sport = settings.RING === 2, tachy = settings.RING === 5, compass = settings.RING === 6, banded = sport || tachy || compass || settings.RING === 3;
-		var reach = settings.RING === 1 ? { center: OUT - MIN_TICK - 4, hour: Math.floor((OUT - MIN_TICK - 10) * 8.5 / 10), minute: OUT - MIN_TICK, second: OUT - MIN_TICK / 2 } :
+		var bare = settings.RING === 1 || settings.RING === 7;  // minimal, and none: laid out the same
+		var reach = bare ? { center: OUT - MIN_TICK - 4, hour: Math.floor((OUT - MIN_TICK - 10) * 8.5 / 10), minute: OUT - MIN_TICK, second: OUT - MIN_TICK / 2 } :
 			banded ? { center: OUT - CHR_BAND - CHR_INSET, hour: OUT - CHR_BAND - CHR_INSET - 3, minute: OUT - 4, second: OUT } :
 			{ center: g.INNER_R, hour: g.INNER_R - 8, minute: g.NUM_R_BIG - g.NUM_BIG / 2, second: g.DIAL_R - 10 };
 		// ring_shape(): the rectangular ring, the screen's edge 2px in, its corners rounded 14px
@@ -1363,7 +1364,7 @@
 		// ticks `step` degrees apart. onBand: drawn in the band's ink. Text gets up to
 		// half the ring, a bar or gauge a third; it hides what it reaches and 4px more.
 		var bandIn = OUT - CHR_BAND - CHR_INSET, tachOut = OUT - PX(7) - 2, bandFill = handColor("BAND_COLOR", C.white);
-		var track = settings.RING === 1 ? { r: OUT - MIN_TICK / 2, in: OUT - MIN_TICK - 1, out: OUT + 1, step: 6, fill: C.black } :
+		var track = bare ? { r: OUT - MIN_TICK / 2, in: OUT - MIN_TICK - 1, out: OUT + 1, step: 6, fill: C.black } :
 			tachy ? { r: Math.trunc((bandIn + tachOut) / 2), in: bandIn, out: tachOut, step: 0, fill: handColor("BAND_COLOR", secondCol), onBand: true } :
 			sport ? { r: OUT - Math.trunc(CHR_BAND / 2), in: OUT - CHR_BAND, out: OUT, step: 3, fill: bandFill, onBand: true } :
 			banded ? { r: Math.trunc((bandIn + OUT) / 2), in: bandIn, out: OUT, step: compass ? 5 : 3, fill: bandFill, onBand: true } :
@@ -1409,7 +1410,9 @@
 			return gap > 0 && Math.abs(((a % 360) + 540) % 360 - 180) - half / r * 180 / Math.PI < gap;
 		}
 		var i, hour;
-		if (settings.RING === 1) {
+		if (settings.RING === 7) {
+			// none: nothing drawn
+		} else if (settings.RING === 1) {
 			// draw_minimal
 			for (i = 0; i < 60; i++) {
 				hour = i % 5 === 0;

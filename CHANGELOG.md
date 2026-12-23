@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **No ring:** Ring gets a None: no ticks, numerals or circles. The subdials and hands are as large as with Minimal, and a ring complication still shows if you pick one.
+
 ## 3.2.0
 
 - **Lighter on the battery:** with the seconds hand on, the hour and minute hands are drawn once a minute, not every second. The Pebble 2 and Pebble 2 Duo keep the drawn face between ticks too, instead of drawing it whole each time. Steps and pulse are listened to only with Battery saver on, sunrise and sunset redraw the face only when their dot moves, and losing the phone redraws it only with Bluetooth shown.

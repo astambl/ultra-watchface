@@ -266,6 +266,20 @@ ctx = load({ settings: { RING: 1 }, platform: 'emery' });
 svg = screen();
 assert.ok(svg.indexOf('>12</text>') < 0 && svg.indexOf('r="94"') < 0 && svg.indexOf('scale(1.59)') > 0, 'minimal: no numerals or circles, subdials 86/54 the size');
 assert.strictEqual(svg.split('stroke="#ffffff" stroke-width="3"').length - 1, 13, 'minimal: 12 hour ticks, and the minute hand');
+// None: minimal's layout with nothing drawn, on every watch, a ring complication still shown
+['basalt', 'chalk', 'diorite', 'flint', 'emery', 'gabbro'].forEach(function (platform) {
+  var bare = { HANDS: 6, CENTER_T: 0, CENTER_L: 0, CENTER_R: 0, CENTER_B: 0, SLOT_TL: 0, SLOT_TR: 0, SLOT_BL: 0, SLOT_BR: 0 };
+  function shapes(ring, square) {
+    load({ settings: Object.assign({}, bare, { RING: ring, SQUARE: square }), platform: platform });
+    return (screen().match(/<(path|circle|rect|text|line)\b/g) || []).length;
+  }
+  assert.ok(shapes(7, 0) <= 1 && shapes(7, 1) <= 1 && shapes(1, 0) >= 60, 'no ring: at most the background, ' + platform);
+});
+load({ settings: { RING: 7 }, platform: 'emery' });
+assert.ok(screen().indexOf('scale(1.59)') > 0, 'no ring: subdials as large as minimal');
+load({ settings: { RING: 7, SLOT_RING: 14, TEXT_RING: 'Hello' }, platform: 'emery' });
+assert.ok(/Hello|HELLO|>H</.test(screen()), 'no ring: its complication stays');
+assert.strictEqual(config.toMessage(config.withDefaults({ RING: 7 })).RING, 7);
 ctx = load({ settings: { RING: 2, HANDS: 3 }, platform: 'emery' });
 svg = screen();
 assert.ok(svg.indexOf('r="87" fill="none" stroke="#ffffff" stroke-width="22"') > 0 && svg.indexOf('r="74" fill="none" stroke="#ffaa00" stroke-width="4"') > 0, 'sport: band and inset ring');
@@ -280,7 +294,7 @@ svg = screen();
 assert.ok(svg.indexOf('r="85" fill="none" stroke="#ffffff" stroke-width="26"') > 0 && svg.indexOf('stroke-width="4"') < 0 && svg.indexOf('scale(1.33)') > 0, 'chronograph: wider band, no inset ring, subdials 72/54 the size');
 assert.ok(/y="32" font-size="11.43" fill="#000000" transform="rotate\(0 [^>]*>12<\/text>/.test(svg) && svg.indexOf('>00</text>') < 0, 'chronograph: hours, upright, midway between the ticks and the inner edge');
 assert.strictEqual(svg.split('stroke="#000000" stroke-width="3"').length - 1, 12, 'chronograph: hour ticks black');
-assert.ok(els.rings.innerHTML.split('data-ring=').length - 1 === 7 && els.rings.innerHTML.indexOf('data-ring="3" aria-pressed="true">Chronograph') > 0, 'seven rings');
+assert.ok(els.rings.innerHTML.split('data-ring=').length - 1 === 8 && els.rings.innerHTML.indexOf('data-ring="3" aria-pressed="true">Chronograph') > 0, 'seven rings and none');
 // Roman: the default dial, I..XII turned along it, the bottom half the other way; no band color
 ctx = load({ settings: { RING: 4 }, platform: 'emery' });
 svg = screen();
