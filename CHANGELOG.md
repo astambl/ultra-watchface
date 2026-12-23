@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Dots:** three new rings: a dot an hour, larger at 12, 3, 6 and 9; the same with small dots for the minutes; or with the dot at 12 in the seconds hand's color. The center is as large as with None.
 - **Longer corner text:** a custom or plugin Text holds 100 characters, up from 40, and on the Round 2 text in a corner or joined corners runs on into the gaps beside it: joined at the bottom, all but the whole half circle.
 - **Text size:** corners and subdials that show text alone come in Small, Normal, Large and Extra large, picked per place, a size the same height everywhere. Digital time in the top or bottom subdial also comes in Huge, half again as large as Extra large. Before, each subdial had its own, and it changed with the length of the text.
 - **Steps subdial:** Steps can go in a center subdial too: the count, the step goal around it and a runner under it.

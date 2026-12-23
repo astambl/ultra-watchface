@@ -297,7 +297,7 @@ svg = screen();
 assert.ok(svg.indexOf('r="85" fill="none" stroke="#ffffff" stroke-width="26"') > 0 && svg.indexOf('stroke-width="4"') < 0 && svg.indexOf('scale(1.33)') > 0, 'chronograph: wider band, no inset ring, subdials 72/54 the size');
 assert.ok(/y="32" font-size="11.43" fill="#000000" transform="rotate\(0 [^>]*>12<\/text>/.test(svg) && svg.indexOf('>00</text>') < 0, 'chronograph: hours, upright, midway between the ticks and the inner edge');
 assert.strictEqual(svg.split('stroke="#000000" stroke-width="3"').length - 1, 12, 'chronograph: hour ticks black');
-assert.ok(els.rings.innerHTML.split('data-ring=').length - 1 === 8 && els.rings.innerHTML.indexOf('data-ring="3" aria-pressed="true">Chronograph') > 0, 'seven rings and none');
+assert.ok(els.rings.innerHTML.split('data-ring=').length - 1 === 11 && els.rings.innerHTML.indexOf('data-ring="3" aria-pressed="true">Chronograph') > 0, 'seven rings, none and three of dots');
 // Roman: the default dial, I..XII turned along it, the bottom half the other way; no band color
 ctx = load({ settings: { RING: 4 }, platform: 'emery' });
 svg = screen();
@@ -659,6 +659,20 @@ assert.ok(els.corners.innerHTML.indexOf('data-size="SLOT_TL"') > 0 && els.center
   m[2].split('').forEach(function (c) { w += (/[ .,:'ijlI]/.test(c) ? 0.37 : /[frt]/.test(c) ? 0.52 : /[mw]/.test(c) ? 1.2 : 0.8) * m[1] * 0.7; });
   assert.ok(Math.abs(m[1] * 0.7 - Math.trunc(13 * config.TEXT_SIZES[size].pct / 100)) < 0.1, 'a long text is the size of a short one: ' + m[1]);
   assert.ok(w > 0.9 * Math.PI * 118 && w <= Math.PI * 118, 'joined text fills the half: ' + [size, m[2].length, w]);
+});
+
+// Dots: 12, 60 with minutes, or 12 with the one at 12 in the seconds color; none under a ring complication
+['basalt', 'chalk', 'diorite', 'flint', 'emery', 'gabbro'].forEach(function (platform) {
+  function discs(ring, more) {
+    load({ settings: Object.assign({ RING: ring, HANDS: 6, SECOND_COLOR: 0xCC, CENTER_T: 0, CENTER_L: 0, CENTER_R: 0, CENTER_B: 0, SLOT_TL: 0, SLOT_TR: 0, SLOT_BL: 0, SLOT_BR: 0 }, more), platform: platform });
+    return screen().match(/<circle[^>]*>/g) || [];
+  }
+  var none = discs(7).length;
+  assert.deepStrictEqual([8, 9, 10].map(function (ring) { return discs(ring).length - none; }), [12, 60, 12], 'dots, ' + platform);
+  if (platform === 'emery' || platform === 'gabbro') {
+    assert.ok(discs(10).join('').split('#00ff00').length - 1 === 1 && discs(8).join('').indexOf('#00ff00') < 0, 'only 12, and only there, in color');
+    assert.ok(discs(8, { SLOT_RING: 14, TEXT_RING: 'Hello there' }).length - none < 12, 'dots make way for the ring complication');
+  }
 });
 
 // Steps: a subdial too

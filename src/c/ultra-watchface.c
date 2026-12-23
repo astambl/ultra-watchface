@@ -60,6 +60,14 @@
 // Minimal, sport and chronograph rings. Their outer edge is the default's outer circle.
 #define RING_OUT   (DIAL_R + 4)
 #define MIN_TICK   PX(8)    // minimal's ticks
+// The dots' radii, each drawn half a px more.
+#if defined(LITE)
+#define DOT_R      1
+#define DOT_R_BIG  3
+#else
+#define DOT_R      2
+#define DOT_R_BIG  4
+#endif
 #define CHR_BAND   PX(22)   // sport's white band
 #define CHR_INSET  PX(4)    // the accent ring inside it; chronograph's band is that much wider instead
 #define CHR_NUM_R  (RING_OUT - PX(15))
@@ -163,9 +171,9 @@ static bool banded(void) {
          g_settings.ring == RING_COMPASS;
 }
 
-// Minimal, and none: laid out the same, minimal's ticks aside.
+// Minimal, none and dots: laid out the same, minimal's ticks aside.
 static bool bare(void) {
-  return g_settings.ring == RING_MINIMAL || g_settings.ring == RING_NONE;
+  return g_settings.ring == RING_MINIMAL || g_settings.ring >= RING_NONE;
 }
 
 // Per ring: the radius of the empty center the subdials fill, and how far each hand runs.
@@ -275,6 +283,28 @@ static void draw_minimal(GContext *ctx, GPoint c) {
   ray_ticks(ctx, c, 0, 12, RING_OUT - MIN_TICK, RING_OUT, 3, GColorWhite);
 }
 
+// A dot an hour, larger at 12, 3, 6 and 9. With minutes: a small one for each
+// between. Accent: the one at 12 in the seconds hand's color.
+static void draw_dots(GContext *ctx, GPoint c) {
+  int r = RING_OUT - PX(5);
+  for (int i = 0; i < 60; i++) {
+    bool hour = i % 5 == 0;
+    int half = !hour ? 1 : i % 15 ? DOT_R : DOT_R_BIG;
+    if ((!hour && g_settings.ring != RING_DOTS_MINUTES) || ring_hides(DEG(i * 6), r, half)) {
+      continue;
+    }
+    GPoint p = ring_point(c, DEG(i * 6), r);
+    if (!hour) {
+      graphics_context_set_fill_color(ctx, theme(GColorLightGray));
+      graphics_fill_rect(ctx, GRect(p.x - 1, p.y - 1, 2, 2), 0, GCornerNone);
+      continue;
+    }
+    bool accent = i == 0 && g_settings.ring == RING_DOTS_ACCENT;
+    graphics_context_set_fill_color(ctx, theme(accent ? picked(g_settings.second_color, ACCENT) : GColorWhite));
+    graphics_fill_circle(ctx, p, half);
+  }
+}
+
 // A white band, ticks for the half minutes, minutes and hours. Sport: the hour
 // ticks and a ring inside the band in the accent, 00..55 along it, upright at 00
 // and 30. Chronograph: one ink on the band only, the band out to where the accent ring
@@ -367,6 +397,9 @@ static void draw_compass(GContext *ctx, GPoint c) {
 static void draw_dial(GContext *ctx, GPoint c) {
   if (g_settings.ring == RING_NONE) {
     return;
+  }
+  if (g_settings.ring > RING_NONE) {
+    return draw_dots(ctx, c);
   }
   if (g_settings.ring == RING_MINIMAL) {
     return draw_minimal(ctx, c);

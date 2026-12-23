@@ -1352,7 +1352,7 @@
 		// RING_OUT.. and reach() in ultra-watchface.c: the empty center's radius and how far each hand runs, per ring
 		var OUT = g.DIAL_R + 4, MIN_TICK = PX(8), CHR_BAND = PX(22), CHR_INSET = PX(4), secondCol = handColor("SECOND_COLOR", C.accent);
 		var sport = settings.RING === 2, tachy = settings.RING === 5, compass = settings.RING === 6, banded = sport || tachy || compass || settings.RING === 3;
-		var bare = settings.RING === 1 || settings.RING === 7;  // minimal, and none: laid out the same
+		var bare = settings.RING === 1 || settings.RING >= 7;  // minimal, none and dots: laid out the same
 		var reach = bare ? { center: OUT - MIN_TICK - 4, hour: Math.floor((OUT - MIN_TICK - 10) * 8.5 / 10), minute: OUT - MIN_TICK, second: OUT - MIN_TICK / 2 } :
 			banded ? { center: OUT - CHR_BAND - CHR_INSET, hour: OUT - CHR_BAND - CHR_INSET - 3, minute: OUT - 4, second: OUT } :
 			{ center: g.INNER_R, hour: g.INNER_R - 8, minute: g.NUM_R_BIG - g.NUM_BIG / 2, second: g.DIAL_R - 10 };
@@ -1442,6 +1442,16 @@
 		var i, hour;
 		if (settings.RING === 7) {
 			// none: nothing drawn
+		} else if (settings.RING > 7) {
+			// draw_dots: larger at 12, 3, 6 and 9; 9 small ones for the minutes, 10 the one at 12 in the seconds color
+			var dotR = OUT - PX(5);
+			for (i = 0; i < 60; i++) {
+				hour = i % 5 === 0;
+				var half = !hour ? 1 : i % 15 ? (g.lite ? 1.5 : 2.5) : g.lite ? 3.5 : 4.5;
+				if ((hour || settings.RING === 9) && !hides(i * 6, dotR, Math.trunc(half))) {
+					disc(R(i * 6, dotR), half, !hour ? C.lg : i === 0 && settings.RING === 10 ? secondCol : C.white);
+				}
+			}
 		} else if (settings.RING === 1) {
 			// draw_minimal
 			for (i = 0; i < 60; i++) {
