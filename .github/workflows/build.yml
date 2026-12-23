@@ -24,7 +24,7 @@ jobs:
           python-version: "3.13"
       - name: Install the Pebble SDK
         run: |
-          pip install pebble-tool
+          pip install uv pebble-tool
           mkdir -p ~/.pebble-sdk && touch ~/.pebble-sdk/NO_TRACKING
           pebble sdk install latest
       - run: npm ci
