@@ -24,3 +24,13 @@ void comp_steps_draw(GContext *ctx, const Slot *s) {
   }
   comp_fill_gauge(ctx, s, step_pct(), GColorGreen, COMP_TRACK, buf, ICON_RUNNER);
 }
+
+// Step goal around the ring, the count in the middle, a runner in the gap. No
+// thousands comma as in a corner: the digits stay larger.
+void center_steps_draw(GContext *ctx, GPoint c) {
+  char buf[12];
+  snprintf(buf, sizeof(buf), "%d", (int)steps_today());
+  center_gauge(ctx, c, step_pct(), GColorGreen);
+  center_fit_text(ctx, buf, GPoint(c.x, c.y - 1), SUB_TEXT + 1, 2 * SUB_R - SUB_T - 4, GColorWhite);
+  text_draw(ctx, ICON_RUNNER, GPoint(c.x, c.y + SUB_LOW + 2), 10, GColorGreen);
+}

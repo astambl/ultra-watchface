@@ -13,6 +13,9 @@
 #define RING_COMP
 #endif
 
+// A corner's text size, sent by the config page, two bits a corner (TEXT_SIZES in config.js).
+typedef enum { TEXT_NORMAL, TEXT_SMALL, TEXT_LARGE, TEXT_XL } TextSize;
+
 // Drawing kit shared by the dial and every complication.
 //
 // A Slot is an arc on a circle around `center`. Angles are Pebble TRIG angles
@@ -34,6 +37,7 @@ typedef struct {
   // The ring complication's: a long text is cut short with "..." rather than
   // shrunk past COMP_TEXT (comp_fit_text).
   bool ring;
+  uint8_t size;  // a corner's TextSize, for the complications that are text only (comp_text_cap)
 } Slot;
 #if defined(PBL_PLATFORM_EMERY)
 #define SLOT_ALONG(s) ((s)->along)

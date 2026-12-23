@@ -683,6 +683,7 @@ static void draw_face(GContext *ctx, GRect b, GPoint c) {
     };
     at[i].c0 = at[i].a0;
     at[i].c1 = at[i].a1;
+    at[i].size = g_settings.corner_size >> (2 * i) & 3;
     at[i].along = PBL_IF_ROUND_ELSE(true, false);  // round: no screen corners to sit in
   }
   // Joined corners are one run, clockwise from the first whose gap before it is
@@ -1094,6 +1095,9 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     }
     if ((t = dict_find(iter, MESSAGE_KEY_JOIN))) {
       g_settings.join = t->value->int32 & JOIN_ALL;
+    }
+    if ((t = dict_find(iter, MESSAGE_KEY_CORNER_SIZE))) {
+      g_settings.corner_size = t->value->int32;
     }
     if ((t = dict_find(iter, MESSAGE_KEY_UNITS))) {
       g_settings.imperial = t->value->int32;

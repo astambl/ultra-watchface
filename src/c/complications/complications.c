@@ -74,6 +74,9 @@ uint32_t complication_stamp(ComplicationId id, const struct tm *t) {
     case COMP_MINUTES:
     case COMP_MINUTES_PLAIN:
     case COMP_TIME:
+    case COMP_TIME_SMALL:
+    case COMP_TIME_LARGE:
+    case COMP_TIME_XL:
     case COMP_ZONE:
     case COMP_BEAT: {
       return t->tm_hour * 60 + t->tm_min;
@@ -190,6 +193,11 @@ int comp_fit_text(const Slot *s, char *buf, size_t n, const char *txt, int size,
     return comp_fit(buf, size, width);
   }
   return comp_clip(buf, size, size < COMP_TEXT ? size : COMP_TEXT, width);
+}
+
+int comp_text_cap(const Slot *s, int cap) {
+  static const uint8_t PCT[] = { [TEXT_NORMAL] = 100, [TEXT_SMALL] = 80, [TEXT_LARGE] = 130, [TEXT_XL] = 160 };
+  return cap * PCT[s->size] / 100;
 }
 
 // comp_end_label at any size and color.

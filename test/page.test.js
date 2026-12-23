@@ -8,7 +8,7 @@ var config = require('../src/pkjs/config');
 // Message: ints, defaults filled in
 var msg = config.toMessage(config.withDefaults({ SLOT_TL: '4', SCHEME: 3, UNITS: 1 }));
 assert.deepStrictEqual(msg, { SLOT_TL: 4, SLOT_TR: 2, SLOT_BL: 3, SLOT_BR: 4, CENTER_T: 14, CENTER_L: 10, CENTER_R: 12, CENTER_B: 6,
-  SCHEME: 3, UNITS: 1, STEP_GOAL: 10000, SECONDS: 0, SWEEP: 0, SHAKE_HIDE: 0, SAVER: 0, SQUARE: 0, LANG: 0, WEEK_START: 0, JOIN: 0, BG_COLOR: 0xC0, ACCENT_COLOR: 0xF8, HANDS: 0, RING: 0, BAND_COLOR: 0, HAND_COLOR: 0, MINUTE_COLOR: 0, SECOND_COLOR: 0,
+  SCHEME: 3, UNITS: 1, STEP_GOAL: 10000, SECONDS: 0, SWEEP: 0, SHAKE_HIDE: 0, SAVER: 0, SQUARE: 0, LANG: 0, WEEK_START: 0, JOIN: 0, CORNER_SIZE: 0, BG_COLOR: 0xC0, ACCENT_COLOR: 0xF8, HANDS: 0, RING: 0, BAND_COLOR: 0, HAND_COLOR: 0, MINUTE_COLOR: 0, SECOND_COLOR: 0,
   SLOT_RING: 0, ZONE_TL: 0, ZONE_TR: 0, ZONE_BL: 0, ZONE_BR: 0, ZONE_T: 0, ZONE_L: 0, ZONE_R: 0, ZONE_B: 0, ZONE_RING: 0,
   TEXT_TL: '', TEXT_TR: '', TEXT_BL: '', TEXT_BR: '', TEXT_T: 'PB', TEXT_L: '', TEXT_R: '', TEXT_B: '', TEXT_RING: '' });
 // The ring complication: its text up to 24, its zone, date and countdown like a corner's; not sent to the Time and Time Round
@@ -619,6 +619,47 @@ assert.ok(els.corners.innerHTML.indexOf('<optgroup label="Activity"><option valu
 ctx = load({ settings: { SLOT_TL: 35, CENTER_T: 35 }, platform: 'emery' });
 svg = screen();
 assert.ok(/>[\u25B4\u25BE]\d+%<\/text>/.test(svg) && svg.split(ctx.ICONS.moon).length - 1 === 1 && /A12 12 0 0 [01] 100 95A[\d.]+ 12 0 0 [01] 100 71Z" fill="#ffffff"/.test(svg), 'moon: lit share in the corner, its shape in the subdial');
+
+// Corner text size: two bits a corner, for text-only ones, each corner its own
+assert.deepStrictEqual(['SLOT_TL', 'SLOT_TR', 'SLOT_BR', 'SLOT_BL', 'SLOT_RING'].map(function (k) { return config.cornerSize(config.withCornerSize(config.withCornerSize(0xFF, 'SLOT_BR', 2), 'SLOT_TL', 0), k); }), [0, 3, 2, 3, 0]);
+assert.ok(config.toMessage(config.withDefaults({ CORNER_SIZE: 0xE4 }), 'emery').CORNER_SIZE === 0xE4 && !('CORNER_SIZE' in config.toMessage(config.withDefaults({}), 'basalt')), 'corner sizes sent, not where there are no corners');
+['emery', 'gabbro'].forEach(function (platform) {
+  function sizes(settings, re) {
+    return [1, 0, 2, 3].map(function (size) {
+      load({ settings: Object.assign({ CORNER_SIZE: size, SLOT_TR: 0, SLOT_BL: 0, SLOT_BR: 0 }, settings), platform: platform });
+      return +re.exec(screen())[1];
+    });
+  }
+  [[{ SLOT_TL: 14, TEXT_TL: 'Hey' }, /font-size="([\d.]+)"[^>]*>Hey</],
+    [{ SLOT_TL: 15, APIS: [{ url: 'x', type: 0, text: 'Hi' }] }, /font-size="([\d.]+)"[^>]*>42</],
+    [{ SLOT_TL: 59, PLUGINS: [{ uuid: 'u', type: 0, text: 'Hi' }] }, /font-size="([\d.]+)"[^>]*>42</]].forEach(function (c) {
+    var z = sizes(c[0], c[1]);
+    assert.ok(z[0] < z[1] && z[1] < z[2] && z[2] < z[3], 'corner text sizes grow, ' + platform + ' ' + c[0].SLOT_TL + ': ' + z);
+  });
+  load({ settings: { SLOT_TL: 1, CORNER_SIZE: 0 }, platform: platform });
+  var plain = screen();
+  load({ settings: { SLOT_TL: 1, CORNER_SIZE: 3 }, platform: platform });
+  assert.strictEqual(screen(), plain, 'a gauge keeps its size');
+});
+load({ settings: { CORNER_SIZE: 3, SLOT_TL: 59, PLUGINS: [{ uuid: 'u', type: 0, header: 'NEXT', text: 'x' }] }, plugin: [{ API_NAME: 'NEXT', API_TEXT: '10:00' }], platform: 'gabbro' });
+assert.ok(screen().indexOf('>NEXT 10:00</text>') > 0, 'extra large: what is whole at normal stays whole');
+assert.ok(els.corners.innerHTML.indexOf('data-size="SLOT_TL"') > 0 && els.centers.innerHTML.indexOf('data-size') < 0 && els['ring-place'].innerHTML.indexOf('data-size') < 0, 'corners only');
+
+// Steps: a subdial too
+ctx = load({ settings: { SLOT_TL: 0, SLOT_TR: 0, SLOT_BL: 0, SLOT_BR: 0, CENTER_L: 1 }, platform: 'basalt' });
+assert.ok(screen().indexOf('>6240</text>') > 0 && screen().indexOf(ctx.ICONS.runner) > 0 && els.centers.innerHTML.indexOf('<option value="1" selected>Steps</option>') > 0, 'steps subdial');
+
+// Digital time's sizes: subdials only, a size per place
+function timeSize(id, platform) {
+  load({ settings: { CENTER_T: id, CENTER_L: 0, CENTER_R: 0, CENTER_B: 0, SLOT_TL: 0, SLOT_TR: 0 }, platform: platform });
+  return +/font-size="([\d.]+)"[^>]*>\d\d:\d\d<\/text>/.exec(screen())[1];
+}
+['basalt', 'chalk', 'diorite', 'flint', 'emery', 'gabbro'].forEach(function (platform) {
+  var sizes = [67, 31, 68, 69].map(function (id) { return timeSize(id, platform); });
+  assert.ok(sizes[0] < sizes[1] && sizes[1] < sizes[2] && sizes[2] < sizes[3], 'time sizes grow, ' + platform + ': ' + sizes);
+});
+assert.strictEqual(config.family(69), 31);
+assert.ok(els.centers.innerHTML.indexOf('data-variant="CENTER_T" data-family="31"') > 0 && els.corners.innerHTML.indexOf('data-family="31"') < 0, 'sizes for subdials only');
 
 // Joined corners: runs clockwise, each showing its left end's corner, else its bottom one; emery joins top and bottom only
 function owned(join, round) { return config.runs(join, round).map(function (r) { return r.corners.join('+') + ':' + r.owner; }); }

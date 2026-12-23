@@ -19,6 +19,7 @@ void center_gauge(GContext *ctx, GPoint c, int pct, GColor fill) {
 typedef void (*Subdial)(GContext *ctx, GPoint c);
 
 static const Subdial SUBDIAL[COMP_COUNT] = {
+  [COMP_STEPS] = center_steps_draw,
   [COMP_TEMP] = center_temp_draw, [COMP_TEMP_NOW] = center_temp_now_draw, [COMP_FEELS] = center_feels_draw,
   [COMP_RAIN] = center_rain_draw, [COMP_AQI] = center_aqi_draw,
   [COMP_BATTERY] = center_battery_draw, [COMP_HEART] = center_heart_draw,
@@ -29,6 +30,8 @@ static const Subdial SUBDIAL[COMP_COUNT] = {
   [COMP_WIND] = center_wind_draw,
   [COMP_AQI_GAUGE] = center_aqi_gauge_draw, [COMP_UV_GAUGE] = center_uv_gauge_draw,
   [COMP_CALORIES] = center_calories_draw, [COMP_CALORIES_ACTIVE] = center_calories_active_draw,
+  [COMP_TIME_SMALL] = center_time_small_draw, [COMP_TIME_LARGE] = center_time_large_draw,
+  [COMP_TIME_XL] = center_time_xl_draw,
   [COMP_TIME] = center_time_draw, [COMP_SLEEP] = center_sleep_draw,
   [COMP_ACTIVE] = center_active_draw, [COMP_MOON] = center_moon_draw,
   [COMP_LOCATION] = center_location_draw,

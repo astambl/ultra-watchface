@@ -471,6 +471,11 @@
 		return { type: p.type, name: name, text: text, pct: last ? last.API_PCT : 42,
 			min: last ? last.API_MIN : "0", max: last ? last.API_MAX : "100", color: p.color || 0 };
 	}
+	// Text, digital time, time zone, location, and a custom or plugin one of type Text: a corner's has a size picker
+	function textOnly(id) {
+		return [14, 31, 32, 36].indexOf(id) >= 0 || isApi(id) && (settings.APIS[id - API_ID] || {}).type === 0 ||
+			isPlugin(id) && (settings.PLUGINS[id - PLUGIN_ID] || {}).type === 0;
+	}
 	function isPlugin(id) { return id >= PLUGIN_ID && id < PLUGIN_ID + PLUGIN_MAX; }
 	// The installed plugins' readings (plugin.js catalogue())
 	var CATALOG = state.plugins || [];
@@ -883,8 +888,10 @@
 		function fitted(s, str, cap, px) { return s.ring ? clip(str, cap, Math.min(cap, g.TEXT), px) : [str, fitCap(str, cap, px)]; }
 		// a label at an end, fitted to px
 		function fitLabel(s, end, str, px) { var ft = fitted(s, str, g.TEXT, px); endLabel(s, end, ft[0], ft[1]); }
+		// comp_text_cap(): at the corner's picked size
+		function textCap(s, cap) { return Math.trunc(cap * (s.pct || 100) / 100); }
 		// a text along the middle, fitted to the slot
-		function alongFit(s, str) { var ft = fitted(s, str, g.TEXT + 2, slen(s)); along(ft[0], mid(s), s.r, ft[1], C.white); }
+		function alongFit(s, str) { var ft = fitted(s, str, textCap(s, g.TEXT + 2), slen(s)); along(ft[0], mid(s), s.r, ft[1], C.white); }
 		function endLabel(s, end, str, cap, col) {
 			cap = cap || g.TEXT;
 			var w = width(str, cap);
@@ -1055,8 +1062,13 @@
 					line = a.text;
 					along(a.name, mid(s), s.r + g.THUMB + 2, fitCap(a.name, g.TEXT + 2, slen(s)), ink);
 				}
-				var cut = clip(line, g.TEXT + 2, g.TEXT, slen(s));
-				along(cut[0], at(s, 50), s.r, cut[1], C.white);  // joined: the run's middle
+				var cap = textCap(s, g.TEXT + 2), min = textCap(s, g.TEXT);
+				if (min > g.TEXT && fitCap(line, cap, slen(s)) >= g.TEXT) {
+					min = g.TEXT;  // whole at the normal size: stays whole
+				}
+				var cut = clip(line, cap, min, slen(s));
+				var inPx = !s.along && a.name ? Math.max(0, Math.trunc((cut[1] - g.TEXT - 2) / 3)) : 0;  // off the header
+				along(cut[0], at(s, 50), s.r - inPx, cut[1], C.white);  // joined: the run's middle
 			}
 		}
 
@@ -1160,6 +1172,7 @@
 			// measured first, then drawn with the same one (C passes it by value).
 			s = Object.assign({}, s);
 			var id = settings[k];
+			s.pct = textOnly(id) ? TEXT_SIZES[cornerSize(settings.CORNER_SIZE, k)].pct : 100;
 			if (id === 1) {
 				bar(s, stepPct(), C.green, String(STEPS), "runner");
 			}
@@ -1549,6 +1562,10 @@
 				text(t, p, Math.min(cap, width * 0.7 / (t.length * 0.6)), col, 0);
 			}
 		}
+		// subdial() in clock.c: the time, `pct` % the subdial's width
+		function subTime(c, pct) {
+			fit(clock(now.getHours(), now.getMinutes()), c, Math.trunc((ST + 3) * pct / 100), Math.trunc(2 * g.SUB_R * pct / 100), C.white);
+		}
 		// part() in clock.c: one part of the time across the subdial; -1: "--"
 		function part(c, v, zero, col) {
 			fit(v < 0 ? "--" : zero ? ("0" + v).slice(-2) : String(v), c, (g.SUB_R + 2) * 4 / 5, 2 * g.SUB_R, col);
@@ -1677,6 +1694,11 @@
 				icon("heart", c, g.SUB_R + 4, C.red);
 				text(String(BPM), [c[0], c[1] + Math.trunc(g.SUB_R / 2) + 1], ST, C.white, 0);
 			},
+			1: function (c) {
+				gauge(c, stepPct(), C.green);
+				fit(String(STEPS), [c[0], c[1] - 1], ST + 1, INNER, C.white);
+				icon("runner", [c[0], c[1] + SL + 2], 10, C.green);
+			},
 			9: function (c) {
 				gauge(c, stepPct(), C.forest);
 				text(settings.UNITS === 1 ? "MI" : "KM", [c[0], c[1] - 7], SS - 1, C.white, 0);
@@ -1758,7 +1780,10 @@
 				subRange(c, pv.pct, pv.min, pv.max, pv.value, pv.unit, PRESS_COLS);
 			},
 			// center_time_draw, center_zone_draw: the time across the subdial, the zone's name above
-			31: function (c) { fit(clock(now.getHours(), now.getMinutes()), c, ST + 3, 2 * g.SUB_R, C.white); },
+			31: function (c) { subTime(c, 100); },
+			67: function (c) { subTime(c, 75); },
+			68: function (c) { subTime(c, 125); },
+			69: function (c) { subTime(c, 150); },
 			// center_alarm_draw: the time zone's, named ALARM
 			56: function (c) {
 				text(W.alarm, [c[0], c[1] - g.SUB_R + 5], SS, C.accent, 0);
@@ -2008,6 +2033,7 @@
 				i.value = settings[i.dataset.variant];
 			}
 		});
+		[].forEach.call(document.querySelectorAll("[data-size]"), function (i) { i.hidden = !textOnly(settings[i.dataset.size]); });
 		[].forEach.call(document.querySelectorAll("[data-range]"), function (l) { l.hidden = settings.APIS[l.dataset.range].type === 0; });
 		$("api-add").hidden = settings.APIS.length >= API_MAX;
 		[].forEach.call(document.querySelectorAll("[data-prange]"), function (l) { l.hidden = settings.PLUGINS[l.dataset.prange].type === 0; });
@@ -2053,9 +2079,10 @@
 				optionList(DATE_FORMATS.map(function (label, i) { return { label: _(label), value: i }; }), settings["DATE_" + at]) + "</select>" +
 				'<input type="date" data-count="COUNT_' + at + '" data-slot-key="' + c.key + '" value="' + esc(settings["COUNT_" + at]) +
 				'" min="1970-01-02" max="2059-09-18" aria-label="' + _("{0} date", label) + '">' +
-				VARIANTS.map(function (v) {
+				VARIANTS.filter(function (v) { return !v[0].center || c.key.indexOf("CENTER_") === 0; }).map(function (v) {
 					return '<select data-variant="' + c.key + '" data-family="' + v[0].value + '" aria-label="' + _("{0} kind", label) + '">' + optionList(said(v), settings[c.key]) + "</select>";
-				}).join("") + "</label>";
+				}).join("") + (CELLS[c.key] ? '<select data-size="' + c.key + '" aria-label="' + _("{0} text size", label) + '">' +
+				optionList(TEXT_SIZES.map(function (z, i) { return { label: _(z.label), value: i }; }), cornerSize(settings.CORNER_SIZE, c.key)) + "</select>" : "") + "</label>";
 		}).join("");
 	}
 	function buildPickers() {
@@ -2321,6 +2348,8 @@
 			settings[e.target.dataset.date] = +e.target.value;
 		} else if (e.target.dataset.variant) {
 			settings[e.target.dataset.variant] = +e.target.value;
+		} else if (e.target.dataset.size) {
+			settings.CORNER_SIZE = withCornerSize(settings.CORNER_SIZE, e.target.dataset.size, +e.target.value);
 		}
 		edited();
 	});

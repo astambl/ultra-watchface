@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Corner text size:** a corner with text alone (Text, Digital time, Time zone, Location, and custom and plugin complications of type Text) comes in Small, Normal, Large and Extra large, picked per corner. Text too long for the corner still shrinks to fit; a custom or plugin one too long even at Normal is cut short sooner when larger.
+- **Steps subdial:** Steps can go in a center subdial too: the count, the step goal around it and a runner under it.
+- **Digital time size:** the Digital time subdial comes in Small, Normal, Large and Extra large, picked beside it.
 - **No ring:** Ring gets a None: no ticks, numerals or circles. The subdials and hands are as large as with Minimal, and a ring complication still shows if you pick one.
 
 ## 3.2.0

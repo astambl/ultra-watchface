@@ -108,7 +108,8 @@
       "FEELS",
       "SLOT_RING",
       "TEXT_RING",
-      "ZONE_RING"
+      "ZONE_RING",
+      "CORNER_SIZE"
     ],
     "resources": {
       "media": [

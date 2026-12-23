@@ -45,6 +45,7 @@ var ALARM_PLATFORMS = ['emery', 'flint', 'gabbro'];
 
 // Subdials have their own designs, so their own list.
 var CENTER_COMPLICATIONS = [
+  { group: 'Activity', label: 'Steps', value: 1 },
   { group: 'Activity', label: 'Distance', value: 9 },
   { group: 'Activity', label: 'Calories', value: 29 },
   { group: 'Activity', label: 'Active minutes', value: 34 },
@@ -94,7 +95,8 @@ var VARIANTS = [
   [{ label: 'Year', value: 38 }, { label: 'Month', value: 42 }, { label: 'Week', value: 45 }, { label: 'Day', value: 43 }], // Progress
   [{ label: 'Leading zero', value: 48 }, { label: 'No leading zero', value: 49 }], // Hours
   [{ label: 'Leading zero', value: 50 }, { label: 'No leading zero', value: 51 }], // Minutes
-  [{ label: 'Leading zero', value: 52 }, { label: 'No leading zero', value: 53 }]  // Seconds
+  [{ label: 'Leading zero', value: 52 }, { label: 'No leading zero', value: 53 }], // Seconds
+  [{ label: 'Normal', value: 31, center: true }, { label: 'Small', value: 67 }, { label: 'Large', value: 68 }, { label: 'Extra large', value: 69 }]  // Digital time's size; `center`: subdials only
 ];
 // The listed complication `id` is a kind of; itself with no kinds.
 function family(id) {
@@ -205,6 +207,19 @@ var JOINS = [
 ];
 var CLOCKWISE = ['SLOT_TL', 'SLOT_TR', 'SLOT_BR', 'SLOT_BL'];
 
+// The text size of a corner whose complication is text only: CORNER_SIZE holds
+// two bits per corner, in CLOCKWISE order. Index = TextSize in src/c/draw.h, pct
+// comp_text_cap()'s in complications.c.
+var TEXT_SIZES = [{ label: 'Normal', pct: 100 }, { label: 'Small', pct: 80 }, { label: 'Large', pct: 130 }, { label: 'Extra large', pct: 160 }];
+function cornerSize(sizes, key) {
+  var i = CLOCKWISE.indexOf(key);
+  return i < 0 ? 0 : sizes >> 2 * i & 3;
+}
+function withCornerSize(sizes, key, size) {
+  var i = CLOCKWISE.indexOf(key);
+  return sizes & ~(3 << 2 * i) | size << 2 * i;
+}
+
 // The corners as runs, each clockwise from the first whose gap before it is
 // open, with the corner whose complication it shows: the one at its left end,
 // else at its bottom. All four make one ring (`ring`), its labels at 6 o'clock.
@@ -264,7 +279,7 @@ var RINGS = ['Default', 'Minimal', 'Sport', 'Chronograph', 'Roman', 'Tachymeter'
 // temperature unit; the watch converts distance and elevation. Colors are GColor8 argb (0xC0 = black,
 // 0xF8 = chrome yellow); a hand or band color of 0 follows the scheme. LANG: 0
 // follows the watch's language, else a LANG_CODES index + 1 (i18n.js).
-var DEFAULTS = { SLOT_TL: 1, SLOT_TR: 2, SLOT_BL: 3, SLOT_BR: 4, CENTER_T: 14, CENTER_L: 10, CENTER_R: 12, CENTER_B: 6, SCHEME: 0, UNITS: 0, STEP_GOAL: 10000, SECONDS: 0, SWEEP: 0, SHAKE_HIDE: 0, SAVER: 0, SQUARE: 0, LANG: 0, WEEK_START: 0, JOIN: 0,
+var DEFAULTS = { SLOT_TL: 1, SLOT_TR: 2, SLOT_BL: 3, SLOT_BR: 4, CENTER_T: 14, CENTER_L: 10, CENTER_R: 12, CENTER_B: 6, SCHEME: 0, UNITS: 0, STEP_GOAL: 10000, SECONDS: 0, SWEEP: 0, SHAKE_HIDE: 0, SAVER: 0, SQUARE: 0, LANG: 0, WEEK_START: 0, JOIN: 0, CORNER_SIZE: 0,
   BG_COLOR: 0xC0, ACCENT_COLOR: 0xF8, HANDS: 0, RING: 0, BAND_COLOR: 0, HAND_COLOR: 0, MINUTE_COLOR: 0, SECOND_COLOR: 0, SLOT_RING: 0,
   // The Time zone complication's zone, per place: ZONE_ + the SLOT_/CENTER_ suffix, a ZONES value.
   ZONE_TL: 'UTC', ZONE_TR: 'UTC', ZONE_BL: 'UTC', ZONE_BR: 'UTC', ZONE_T: 'UTC', ZONE_L: 'UTC', ZONE_R: 'UTC', ZONE_B: 'UTC', ZONE_RING: 'UTC',
@@ -457,6 +472,9 @@ function value(k, v) {
   if (k === 'JOIN') {
     return Number(v) & 15;
   }
+  if (k === 'CORNER_SIZE') {
+    return Number(v) & 255;
+  }
   if (k === 'WEEK_START') {
     return WEEK_STARTS.some(function (w) { return w.value === Number(v); }) ? Number(v) : 0;
   }
@@ -510,6 +528,7 @@ function toMessage(settings, platform) {
   });
   if (NO_RING_PLATFORMS.indexOf(platform) >= 0) {
     RING_KEYS.forEach(function (k) { delete msg[k]; });
+    delete msg.CORNER_SIZE;  // no corners there either, and little room in the inbox
   }
   return msg;
 }
@@ -518,7 +537,7 @@ if (typeof module === 'object') {
   module.exports = {
     SETTINGS_KEY: SETTINGS_KEY, COMPLICATIONS: COMPLICATIONS, CENTER_COMPLICATIONS: CENTER_COMPLICATIONS, ALARM_PLATFORMS: ALARM_PLATFORMS,
     CORNERS: CORNERS, CENTERS: CENTERS, RING_PLACE: RING_PLACE, NO_RING_PLATFORMS: NO_RING_PLATFORMS, PLACES: PLACES, textMax: textMax, SCHEMES: SCHEMES, SCHEME_ACCENT: SCHEME_ACCENT, HANDS: HANDS, RINGS: RINGS, VARIANTS: VARIANTS, family: family, ZONES: ZONES, zone: zone, DATE_ID: DATE_ID, DATE_FORMATS: DATE_FORMATS, yearDays: yearDays, yearDay: yearDay, isoWeek: isoWeek,
-    weekNumber: weekNumber, WEEK_STARTS: WEEK_STARTS, JOINS: JOINS, runs: runs, COUNT_ID: COUNT_ID, countDay: countDay,
+    weekNumber: weekNumber, WEEK_STARTS: WEEK_STARTS, JOINS: JOINS, runs: runs, TEXT_SIZES: TEXT_SIZES, cornerSize: cornerSize, withCornerSize: withCornerSize, COUNT_ID: COUNT_ID, countDay: countDay,
     API_ID: API_ID, API_MAX: API_MAX, API_TYPES: API_TYPES, PLUGIN_ID: PLUGIN_ID, PLUGIN_MAX: PLUGIN_MAX, WEATHER_FREQS: WEATHER_FREQS,
     DEFAULTS: DEFAULTS, clean: clean, cleanCut: cleanCut, cleanText: cleanText, pluginText: pluginText, pluginFill: pluginFill, pluginShows: pluginShows, PLUGIN_PATTERN: PLUGIN_PATTERN, withDefaults: withDefaults, savedSettings: savedSettings, toMessage: toMessage
   };

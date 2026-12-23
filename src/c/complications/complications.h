@@ -70,6 +70,9 @@ typedef enum {
   COMP_QUIET,     // quiet time on or off
   COMP_PLUGIN,    // first of PLUGIN_MAX plugin complications, drawn like the API ones (api.c)
   COMP_PLUGIN_LAST = COMP_PLUGIN + PLUGIN_MAX - 1,
+  COMP_TIME_SMALL, // subdials only: COMP_TIME in other sizes
+  COMP_TIME_LARGE,
+  COMP_TIME_XL,
   COMP_COUNT
 } ComplicationId;
 
@@ -203,6 +206,7 @@ void center_draw(GContext *ctx, GPoint c);
 Slot center_ring(GPoint c);
 void center_gauge(GContext *ctx, GPoint c, int pct, GColor fill);
 
+void center_steps_draw(GContext *ctx, GPoint c);
 void center_temp_draw(GContext *ctx, GPoint c);
 void center_temp_now_draw(GContext *ctx, GPoint c);
 void center_feels_draw(GContext *ctx, GPoint c);
@@ -223,6 +227,9 @@ void center_uv_gauge_draw(GContext *ctx, GPoint c);
 void center_calories_draw(GContext *ctx, GPoint c);
 void center_calories_active_draw(GContext *ctx, GPoint c);
 void center_time_draw(GContext *ctx, GPoint c);
+void center_time_small_draw(GContext *ctx, GPoint c);
+void center_time_large_draw(GContext *ctx, GPoint c);
+void center_time_xl_draw(GContext *ctx, GPoint c);
 void center_hours_draw(GContext *ctx, GPoint c);
 void center_hours_plain_draw(GContext *ctx, GPoint c);
 void center_minutes_draw(GContext *ctx, GPoint c);
@@ -260,6 +267,9 @@ int comp_clip(char *txt, int size, int min, int width);
 // comp_fit() for a text on *s, copied into `buf` (`n` bytes): on the ring, no
 // smaller than COMP_TEXT (or `size`, if smaller), its end cut to "..." past that.
 int comp_fit_text(const Slot *s, char *buf, size_t n, const char *txt, int size, int width);
+// Cap height `cap` at the corner's picked text size. For text-only complications: with
+// Extra large the text still clears the dial and the screen's edge.
+int comp_text_cap(const Slot *s, int cap);
 // Text centered on c, `size` at most, shrunk to fit `width`.
 void center_fit_text(GContext *ctx, const char *txt, GPoint c, int size, int width, GColor color);
 
