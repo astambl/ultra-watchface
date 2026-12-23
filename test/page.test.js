@@ -378,10 +378,10 @@ assert.ok(svg.indexOf('>KW 12.3</text>') > 0 && svg.indexOf('>12.3</text>') > 0,
 assert.strictEqual(svg.split('>50</text>').length - 1, 2, 'gauge: max label, corner and subdial');
 assert.strictEqual(svg.split('>rain</text>').length - 1, 2, 'bar: its name for an icon, not the icon of that name');
 assert.strictEqual(svg.split('>42</text>').length - 1, 2, 'bar: sample value');
-assert.ok(svg.split('>ppm</text>').length - 1 === 2 && />Living room 1\.\.\.<\/text>/.test(svg), 'header pattern: as last sent; text: curved beside it, cut short');
+assert.ok(svg.split('>ppm</text>').length - 1 === 2 && />Living r[^<]*\.\.\.<\/text>/.test(svg), 'header pattern: as last sent; text: curved beside it, cut short');
 var sizes = svg.split('font-size="').map(parseFloat);  // [i + 1]: of the text after split i
-var cut = sizes[svg.split(/>Living room 1\.\.\.<\/text>/)[0].split('font-size="').length - 1] * 0.7;  // font-size: cap / 0.7
-assert.ok(cut >= 8 && cut < 10, 'a long corner text: shrinks to a label size (8 on emery), then cut');
+var cut = sizes[svg.split(/>Living r[^<]*\.\.\.<\/text>/)[0].split('font-size="').length - 1] * 0.7;  // font-size: cap / 0.7
+assert.ok(Math.abs(cut - 10) < 0.1, 'a long corner text: cut, at the size of every other: ' + cut);
 assert.ok(els.corners.innerHTML.indexOf('<option value="15" selected>KW</option>') > 0 && els.corners.innerHTML.indexOf('>Rain &lt;b></option>') > 0 && els.centers.innerHTML.indexOf('<option value="17" selected>Custom 3</option></optgroup>') > 0, 'API options, in their group');
 assert.ok(els.apis.innerHTML.indexOf('<details class="card api" data-card="0"><summary data-edit="Edit">KW \u00B7 Gauge</summary>') === 0, 'saved cards start collapsed');
 assert.ok(els.apis.innerHTML.indexOf('value="https://x.test/&quot;a&quot;"') > 0 && els.apis.innerHTML.split('data-api-remove').length - 1 === 3, 'API cards');
@@ -649,7 +649,7 @@ assert.ok(config.toMessage(config.withDefaults({ CORNER_SIZE: 0xE4 }), 'emery').
   assert.strictEqual(screen(), plain, 'a gauge keeps its size');
 });
 load({ settings: { CORNER_SIZE: 3, SLOT_TL: 59, PLUGINS: [{ uuid: 'u', type: 0, header: 'NEXT', text: 'x' }] }, plugin: [{ API_NAME: 'NEXT', API_TEXT: '10:00' }], platform: 'gabbro' });
-assert.ok(screen().indexOf('>NEXT 10:00</text>') > 0, 'extra large: what is whole at normal stays whole');
+assert.ok(screen().indexOf('>NEXT 10:00</text>') > 0, 'extra large: a header and a time fit');
 assert.ok(els.corners.innerHTML.indexOf('data-size="SLOT_TL"') > 0 && els.centers.innerHTML.indexOf('data-size="CENTER_T"') > 0 && els['ring-place'].innerHTML.indexOf('data-size') < 0, 'corners and subdials, not the ring');
 
 // A long text on the Round 2's joined bottom corners fills all but the whole half circle
@@ -657,6 +657,7 @@ assert.ok(els.corners.innerHTML.indexOf('data-size="SLOT_TL"') > 0 && els.center
   var ctx = load({ settings: { JOIN: 4, SLOT_BL: 59, CORNER_SIZE: size << 6, PLUGINS: [{ uuid: 'u', type: 0, header: '', text: 'x' }] }, plugin: [{ API_NAME: '', API_TEXT: sixty.slice(0, 100).trim() }], platform: 'gabbro' });
   var m = /font-size="([\d.]+)"[^>]*>(Your parcel[^<]*\.\.\.)</.exec(screen()), w = 0;
   m[2].split('').forEach(function (c) { w += (/[ .,:'ijlI]/.test(c) ? 0.37 : /[frt]/.test(c) ? 0.52 : /[mw]/.test(c) ? 1.2 : 0.8) * m[1] * 0.7; });
+  assert.ok(Math.abs(m[1] * 0.7 - Math.trunc(13 * config.TEXT_SIZES[size].pct / 100)) < 0.1, 'a long text is the size of a short one: ' + m[1]);
   assert.ok(w > 0.9 * Math.PI * 118 && w <= Math.PI * 118, 'joined text fills the half: ' + [size, m[2].length, w]);
 });
 

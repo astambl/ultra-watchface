@@ -266,7 +266,7 @@
 			<li>Up to 8. The phone makes the requests, so the watch needs a connection to it.</li>
 			<li>Plain GET only, no headers: an API key has to go in the URL.</li>
 			<li>Title names it here. Header is what the face shows with the value: up to 4 characters, fixed or a {{pattern}}.</li>
-			<li>Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one shrinks to fit. Numbers are rounded to 2 decimals.</li>
+			<li>Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one is cut short. Numbers are rounded to 2 decimals.</li>
 			<li>Bar, gauge and sections place the first {{value}} in Text between min and max, in the accent color.</li>
 			<li>A bar's value shrinks to leave half the corner to the bar.</li>
 			<li>A gauge in the center hides min and max longer than 3 characters.</li>
@@ -1078,12 +1078,8 @@
 					line = a.text;
 					along(a.name, mid(s), s.r + g.THUMB + 2, fitCap(a.name, g.TEXT + 2, slen(s)), ink);
 				}
-				var cap = textCap(s, g.TEXT + 2), min = textCap(s, g.TEXT);
-				var room = textRoom(s);
-				if (min > g.TEXT && fitCap(line, cap, room, longWidth) >= g.TEXT) {
-					min = g.TEXT;  // whole at the normal size: stays whole
-				}
-				var cut = clip(line, cap, min, room, longWidth);
+				var cap = textCap(s, g.TEXT + 2);  // in a corner exactly that: cut short, not shrunk
+				var cut = clip(line, cap, s.ring ? g.TEXT : cap, textRoom(s), longWidth);
 				var inPx = !s.along && a.name ? Math.max(0, Math.trunc((cut[1] - g.TEXT - 2) / 3)) : 0;  // off the header
 				along(cut[0], at(s, 50), s.r - inPx, cut[1], C.white);  // joined: the run's middle
 			}

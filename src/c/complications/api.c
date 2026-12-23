@@ -157,14 +157,10 @@ void comp_api_draw(GContext *ctx, const Slot *s, int i) {
     }
     // A long one (an event's name) cut short rather than too small to read. Joined
     // corners: centered on the whole run, not its owner's corner, to use all of it.
-    // The picked size moves both: a long one is cut sooner when larger, later when
-    // smaller. One that is whole at the normal size stays whole, shrunk to fit.
-    int cap = comp_text_cap(s, COMP_TEXT + 2), min = comp_text_cap(s, COMP_TEXT);
-    int room = comp_text_room(s);
-    if (min > COMP_TEXT && comp_fit(buf, cap, room) >= COMP_TEXT) {
-      min = COMP_TEXT;
-    }
-    int size = comp_clip(buf, cap, min, room);
+    // In a corner exactly its picked size, the same as every other text there: cut
+    // short, never shrunk. On the ring it may shrink to COMP_TEXT first.
+    int cap = comp_text_cap(s, COMP_TEXT + 2);
+    int size = comp_clip(buf, cap, s->ring ? COMP_TEXT : cap, comp_text_room(s));
     // Larger than normal: a px or two in, off the header beside it.
     int in = !SLOT_ALONG(s) && a->name[0] && size > COMP_TEXT + 2 ? (size - COMP_TEXT - 2) / 3 : 0;
     text_draw_along(ctx, buf, slot_point(s, 50, -in), s->center, size, GColorWhite);

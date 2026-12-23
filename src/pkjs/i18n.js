@@ -129,8 +129,8 @@ var PAGE = {
       "GET simple uniquement, sans en-têtes : une clé d'API doit aller dans l'URL.",
     'Title names it here. Header is what the face shows with the value: up to 4 characters, fixed or a {{pattern}}.':
       "Le titre la nomme ici. L'en-tête est ce que le cadran affiche avec la valeur : 4 caractères au plus, fixe ou un {{motif}}.",
-    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one shrinks to fit. Numbers are rounded to 2 decimals.':
-      'Le texte affiche 100 caractères au plus : lettres, chiffres, espaces et % , - . / : uniquement. Dans un coin, un texte long rétrécit pour tenir. Les nombres sont arrondis à 2 décimales.',
+    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one is cut short. Numbers are rounded to 2 decimals.':
+      'Le texte affiche 100 caractères au plus : lettres, chiffres, espaces et % , - . / : uniquement. Dans un coin, un texte long est coupé. Les nombres sont arrondis à 2 décimales.',
     'Bar, gauge and sections place the first {{value}} in Text between min and max, in the accent color.':
       "Barre, jauge et sections placent la première {{valeur}} du texte entre min et max, dans la couleur d'accent.",
     "A bar's value shrinks to leave half the corner to the bar.":
@@ -354,8 +354,8 @@ var PAGE = {
       'Nur einfaches GET, keine Header: Ein API-Schlüssel muss in die URL.',
     'Title names it here. Header is what the face shows with the value: up to 4 characters, fixed or a {{pattern}}.':
       'Der Titel benennt sie hier. Der Kopf ist, was das Zifferblatt mit dem Wert zeigt: bis zu 4 Zeichen, fest oder ein {{Muster}}.',
-    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one shrinks to fit. Numbers are rounded to 2 decimals.':
-      'Text zeigt bis zu 100 Zeichen: nur Buchstaben, Ziffern, Leerzeichen und % , - . / :. In einer Ecke schrumpft ein langer Text, bis er passt. Zahlen werden auf 2 Nachkommastellen gerundet.',
+    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one is cut short. Numbers are rounded to 2 decimals.':
+      'Text zeigt bis zu 100 Zeichen: nur Buchstaben, Ziffern, Leerzeichen und % , - . / :. In einer Ecke wird ein langer Text gekürzt. Zahlen werden auf 2 Nachkommastellen gerundet.',
     'Bar, gauge and sections place the first {{value}} in Text between min and max, in the accent color.':
       'Balken, Skala und Abschnitte setzen den ersten {{Wert}} im Text zwischen Min und Max, in der Akzentfarbe.',
     "A bar's value shrinks to leave half the corner to the bar.":
@@ -579,8 +579,8 @@ var PAGE = {
       'Alleen gewone GET, geen headers: een API-sleutel moet in de URL.',
     'Title names it here. Header is what the face shows with the value: up to 4 characters, fixed or a {{pattern}}.':
       'De titel geeft hem hier een naam. De kop is wat de wijzerplaat bij de waarde toont: tot 4 tekens, vast of een {{patroon}}.',
-    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one shrinks to fit. Numbers are rounded to 2 decimals.':
-      'Tekst toont tot 100 tekens: alleen letters, cijfers, spaties en % , - . / :. In een hoek krimpt een lange tekst tot hij past. Getallen worden afgerond op 2 decimalen.',
+    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one is cut short. Numbers are rounded to 2 decimals.':
+      'Tekst toont tot 100 tekens: alleen letters, cijfers, spaties en % , - . / :. In een hoek wordt een lange tekst ingekort. Getallen worden afgerond op 2 decimalen.',
     'Bar, gauge and sections place the first {{value}} in Text between min and max, in the accent color.':
       'Balk, meter en vakken zetten de eerste {{waarde}} in Tekst tussen min en max, in de accentkleur.',
     "A bar's value shrinks to leave half the corner to the bar.":
@@ -804,8 +804,8 @@ var PAGE = {
       "Solo GET semplice, senza header: una chiave API va messa nell'URL.",
     'Title names it here. Header is what the face shows with the value: up to 4 characters, fixed or a {{pattern}}.':
       "Il titolo la nomina qui. L'intestazione è ciò che il quadrante mostra con il valore: fino a 4 caratteri, fissa o un {{modello}}.",
-    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one shrinks to fit. Numbers are rounded to 2 decimals.':
-      'Il testo mostra fino a 100 caratteri: solo lettere, cifre, spazi e % , - . / :. In un angolo un testo lungo si riduce per starci. I numeri sono arrotondati a 2 decimali.',
+    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one is cut short. Numbers are rounded to 2 decimals.':
+      'Il testo mostra fino a 100 caratteri: solo lettere, cifre, spazi e % , - . / :. In un angolo un testo lungo viene troncato. I numeri sono arrotondati a 2 decimali.',
     'Bar, gauge and sections place the first {{value}} in Text between min and max, in the accent color.':
       "Barra, indicatore e sezioni mettono il primo {{valore}} del testo tra min e max, nel colore d'accento.",
     "A bar's value shrinks to leave half the corner to the bar.":
@@ -1029,8 +1029,8 @@ var PAGE = {
       'Solo GET simple, sin cabeceras: una clave de API tiene que ir en la URL.',
     'Title names it here. Header is what the face shows with the value: up to 4 characters, fixed or a {{pattern}}.':
       'El título la nombra aquí. La cabecera es lo que la esfera muestra con el valor: hasta 4 caracteres, fija o un {{patrón}}.',
-    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one shrinks to fit. Numbers are rounded to 2 decimals.':
-      'El texto muestra hasta 100 caracteres: solo letras, cifras, espacios y % , - . / :. En una esquina, uno largo se encoge para caber. Los números se redondean a 2 decimales.',
+    'Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one is cut short. Numbers are rounded to 2 decimals.':
+      'El texto muestra hasta 100 caracteres: solo letras, cifras, espacios y % , - . / :. En una esquina, uno largo se corta. Los números se redondean a 2 decimales.',
     'Bar, gauge and sections place the first {{value}} in Text between min and max, in the accent color.':
       'Barra, indicador y secciones sitúan el primer {{valor}} del texto entre mín y máx, en el color de acento.',
     "A bar's value shrinks to leave half the corner to the bar.":
