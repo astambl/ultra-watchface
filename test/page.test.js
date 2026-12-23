@@ -677,6 +677,25 @@ function centerSizes(size, ring, platform) {
     });
   });
 });
+// Huge: Digital time's, top and bottom only
+['basalt', 'chalk', 'diorite', 'flint', 'emery', 'gabbro'].forEach(function (platform) {
+  [0, 1, 2, 7].forEach(function (ring) {
+    function time(place, id, size) {
+      var s = { RING: ring, HANDS: 6, CENTER_SIZE: 0, CENTER_T: 0, CENTER_L: 0, CENTER_R: 0, CENTER_B: 0, SLOT_TL: 0, SLOT_TR: 0, SLOT_BL: 0, SLOT_BR: 0 };
+      s[place] = id;
+      config.setTextSize(s, place, size);
+      load({ settings: s, platform: platform });
+      return +/font-size="([\d.]+)"[^>]*>(?:\d\d:\d\d|6,240)</.exec(screen())[1];
+    }
+    assert.ok(time('CENTER_T', 31, 4) > 1.35 * time('CENTER_T', 31, 3) && time('CENTER_B', 31, 4) === time('CENTER_T', 31, 4), 'huge clock, ' + platform + ' ' + ring);
+    assert.ok(time('CENTER_L', 31, 4) === time('CENTER_L', 31, 3) && time('CENTER_T', 70, 4) === time('CENTER_T', 70, 3), 'not at the sides, nor for steps');
+  });
+});
+var huge = config.withDefaults({ CENTER_T: 31, CENTER_B: 31 });
+config.setTextSize(huge, 'CENTER_B', 4);
+assert.ok(config.toMessage(huge).CENTER_SIZE === (8 << 8 | 3 << 6) && config.textSize(huge, 'CENTER_B') === 4 && config.textSize(huge, 'CENTER_T') === 0, 'huge sent as a bit over the sizes');
+config.setTextSize(huge, 'CENTER_B', 2);
+assert.ok(config.textSize(huge, 'CENTER_B') === 2 && huge.CENTER_SIZE < 256, 'and back');
 var none = centerSizes(3, 7, 'gabbro');
 assert.ok(Math.abs(none.time * 94 / 59 - none.Hey) < 0.1, 'no ring: the same px as a corner ' + JSON.stringify(none));
 var old = config.withDefaults({ CENTER_L: 69, CENTER_T: 31 });

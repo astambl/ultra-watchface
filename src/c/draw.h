@@ -14,7 +14,8 @@
 #endif
 
 // A corner's or subdial's text size, sent by the config page, two bits a place (TEXT_SIZES in config.js).
-typedef enum { TEXT_NORMAL, TEXT_SMALL, TEXT_LARGE, TEXT_XL } TextSize;
+// Huge is Digital time's alone, in the top and bottom subdials (center_huge in settings.h).
+typedef enum { TEXT_NORMAL, TEXT_SMALL, TEXT_LARGE, TEXT_XL, TEXT_HUGE } TextSize;
 
 // Drawing kit shared by the dial and every complication.
 //

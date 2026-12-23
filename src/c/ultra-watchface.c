@@ -1101,6 +1101,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
     }
     if ((t = dict_find(iter, MESSAGE_KEY_CENTER_SIZE))) {
       g_settings.center_size = t->value->int32;
+      g_settings.center_huge = t->value->int32 >> 8;
     }
     if ((t = dict_find(iter, MESSAGE_KEY_UNITS))) {
       g_settings.imperial = t->value->int32;

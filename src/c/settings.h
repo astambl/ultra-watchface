@@ -77,6 +77,7 @@ typedef struct {
   char ring_text[41];              // as long as a custom or plugin one's: up to half the ring
   uint8_t corner_size;             // TextSize per corner, two bits each from SLOT_POS_TL's; appended, 0 on older saves
   uint8_t center_size;             // the same per subdial, from CENTER_POS_T's; appended, 0 on older saves
+  uint8_t center_huge;             // a bit per subdial: its Digital time is TEXT_HUGE; bits 8 up of CENTER_SIZE; appended, 0 on older saves
 } Settings;
 
 extern Settings g_settings;

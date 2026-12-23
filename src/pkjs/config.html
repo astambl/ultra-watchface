@@ -1571,22 +1571,22 @@
 		// smaller where a time at the largest is wider than the room
 		var ZOOM = reach.center / g.INNER_R, ROOM = 3 * g.SUB_R * ZOOM, centerAt;
 		function pxCap(size) { return Math.trunc((g.TEXT + 2) * TEXT_SIZES[size].pct / 100); }
-		function centerFit(t, cap) {  // the watch font's widths: digits, and the narrow ones
+		function centerFit(t, cap, room) {  // the watch font's widths: digits, and the narrow ones
 			var w = 0;
 			for (var i = 0; i < t.length; i++) {
 				w += ".,:' ".indexOf(t[i]) >= 0 ? 0.36 : 0.85;
 			}
-			return Math.trunc(Math.min(cap, ROOM / (w || 1)));
+			return Math.trunc(Math.min(cap, (room || ROOM) / (w || 1)));
 		}
 		function centerText(t, p, col) {
-			var fits = centerFit("00:00", pxCap(3)), cap = Math.trunc(pxCap(textSize(settings, centerAt)) * fits / pxCap(3));
-			var min = Math.trunc(cap * 3 / 4), normal = Math.trunc(Math.trunc(pxCap(0) * fits / pxCap(3)) * 3 / 4), size = centerFit(t, cap);
+			var fits = centerFit("00:00", pxCap(3)), picked = textSize(settings, centerAt), cap = Math.trunc(pxCap(picked) * fits / pxCap(3)), room = picked === 4 ? ROOM * 3 / 2 : ROOM;
+			var min = Math.trunc(cap * 3 / 4), normal = Math.trunc(Math.trunc(pxCap(0) * fits / pxCap(3)) * 3 / 4), size = centerFit(t, cap, room);
 			if (min > normal && size >= normal) {
 				min = normal;
 			}
 			for (var n = t.length - 3; size < min && n > 0; n--) {
 				t = t.slice(0, n).trim() + "...";
-				size = centerFit(t, cap);
+				size = centerFit(t, cap, room);
 			}
 			if (t) {
 				text(t, p, Math.max(size, min) / ZOOM, col, 0);
@@ -2057,7 +2057,11 @@
 				i.value = settings[i.dataset.variant];
 			}
 		});
-		[].forEach.call(document.querySelectorAll("[data-size]"), function (i) { i.hidden = !textOnly(settings[i.dataset.size], i.dataset.size); });
+		[].forEach.call(document.querySelectorAll("[data-size]"), function (i) {
+			// two pickers: the one with Huge where Digital time can have it
+			i.hidden = !textOnly(settings[i.dataset.size], i.dataset.size) || canHuge(settings, i.dataset.size) !== (i.dataset.huge === "1");
+			i.value = textSize(settings, i.dataset.size);
+		});
 		[].forEach.call(document.querySelectorAll("[data-range]"), function (l) { l.hidden = settings.APIS[l.dataset.range].type === 0; });
 		$("api-add").hidden = settings.APIS.length >= API_MAX;
 		[].forEach.call(document.querySelectorAll("[data-prange]"), function (l) { l.hidden = settings.PLUGINS[l.dataset.prange].type === 0; });
@@ -2105,8 +2109,10 @@
 				'" min="1970-01-02" max="2059-09-18" aria-label="' + _("{0} date", label) + '">' +
 				VARIANTS.map(function (v) {
 					return '<select data-variant="' + c.key + '" data-family="' + v[0].value + '" aria-label="' + _("{0} kind", label) + '">' + optionList(said(v), settings[c.key]) + "</select>";
-				}).join("") + (c.key in SIZE_AT ? '<select data-size="' + c.key + '" aria-label="' + _("{0} text size", label) + '">' +
-				optionList(TEXT_SIZES.map(function (z, i) { return { label: _(z.label), value: i }; }), textSize(settings, c.key)) + "</select>" : "") + "</label>";
+				}).join("") + (c.key in SIZE_AT ? [0, 1] : []).filter(function (huge) { return !huge || c.key === "CENTER_T" || c.key === "CENTER_B"; }).map(function (huge) {
+					return '<select data-size="' + c.key + '" data-huge="' + huge + '" aria-label="' + _("{0} text size", label) + '">' +
+						optionList(TEXT_SIZES.slice(0, 4 + huge).map(function (z, i) { return { label: _(z.label), value: i }; }), textSize(settings, c.key)) + "</select>";
+				}).join("") + "</label>";
 		}).join("");
 	}
 	function buildPickers() {

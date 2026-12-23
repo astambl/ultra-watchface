@@ -198,7 +198,7 @@ int comp_fit_text(const Slot *s, char *buf, size_t n, const char *txt, int size,
 }
 
 int comp_text_cap(const Slot *s, int cap) {
-  static const uint8_t PCT[] = { [TEXT_NORMAL] = 100, [TEXT_SMALL] = 80, [TEXT_LARGE] = 130, [TEXT_XL] = 160 };
+  static const uint8_t PCT[] = { [TEXT_NORMAL] = 100, [TEXT_SMALL] = 80, [TEXT_LARGE] = 130, [TEXT_XL] = 160, [TEXT_HUGE] = 240 };
   return cap * PCT[s->size] / 100;
 }
 

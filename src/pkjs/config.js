@@ -210,15 +210,26 @@ var CLOCKWISE = ['SLOT_TL', 'SLOT_TR', 'SLOT_BR', 'SLOT_BL'];
 // The text size of a place whose complication is text only, two bits each:
 // CORNER_SIZE in CLOCKWISE order, CENTER_SIZE in CENTERS'. Index = TextSize in
 // src/c/draw.h, pct comp_text_cap()'s in complications.c.
-var TEXT_SIZES = [{ label: 'Normal', pct: 100 }, { label: 'Small', pct: 80 }, { label: 'Large', pct: 130 }, { label: 'Extra large', pct: 160 }];
+var TEXT_SIZES = [{ label: 'Normal', pct: 100 }, { label: 'Small', pct: 80 }, { label: 'Large', pct: 130 }, { label: 'Extra large', pct: 160 }, { label: 'Huge', pct: 240 }];
 var SIZE_AT = { SLOT_TL: 0, SLOT_TR: 2, SLOT_BR: 4, SLOT_BL: 6, CENTER_T: 0, CENTER_L: 2, CENTER_R: 4, CENTER_B: 6 };
 function sizeKey(place) { return place.indexOf('CENTER_') === 0 ? 'CENTER_SIZE' : 'CORNER_SIZE'; }
 function textSize(settings, place) {
-  return place in SIZE_AT ? settings[sizeKey(place)] >> SIZE_AT[place] & 3 : 0;
+  if (!(place in SIZE_AT)) {
+    return 0;
+  }
+  return canHuge(settings, place) && settings.CENTER_SIZE & hugeBit(place) ? 4 : settings[sizeKey(place)] >> SIZE_AT[place] & 3;
 }
+// Huge (4) is Digital time's alone, in the top and bottom subdials: the sides have
+// no room beside the hands' pin. A bit per subdial over the sizes', which are
+// Extra large then, for what else the subdial may show.
+function canHuge(settings, place) { return (place === 'CENTER_T' || place === 'CENTER_B') && settings[place] === 31; }
+function hugeBit(place) { return 256 << SIZE_AT[place] / 2; }
 function setTextSize(settings, place, size) {
   var k = sizeKey(place);
-  settings[k] = settings[k] & ~(3 << SIZE_AT[place]) | size << SIZE_AT[place];
+  settings[k] = settings[k] & ~(3 << SIZE_AT[place]) | Math.min(size, 3) << SIZE_AT[place];
+  if (k === 'CENTER_SIZE') {
+    settings[k] = settings[k] & ~hugeBit(place) | (size === 4 ? hugeBit(place) : 0);
+  }
 }
 
 // The corners as runs, each clockwise from the first whose gap before it is
@@ -474,7 +485,7 @@ function value(k, v) {
     return Number(v) & 15;
   }
   if (k === 'CORNER_SIZE' || k === 'CENTER_SIZE') {
-    return Number(v) & 255;
+    return Number(v) & (k === 'CENTER_SIZE' ? 4095 : 255);
   }
   if (k === 'WEEK_START') {
     return WEEK_STARTS.some(function (w) { return w.value === Number(v); }) ? Number(v) : 0;
@@ -544,7 +555,7 @@ if (typeof module === 'object') {
   module.exports = {
     SETTINGS_KEY: SETTINGS_KEY, COMPLICATIONS: COMPLICATIONS, CENTER_COMPLICATIONS: CENTER_COMPLICATIONS, ALARM_PLATFORMS: ALARM_PLATFORMS,
     CORNERS: CORNERS, CENTERS: CENTERS, RING_PLACE: RING_PLACE, NO_RING_PLATFORMS: NO_RING_PLATFORMS, PLACES: PLACES, textMax: textMax, SCHEMES: SCHEMES, SCHEME_ACCENT: SCHEME_ACCENT, HANDS: HANDS, RINGS: RINGS, VARIANTS: VARIANTS, family: family, ZONES: ZONES, zone: zone, DATE_ID: DATE_ID, DATE_FORMATS: DATE_FORMATS, yearDays: yearDays, yearDay: yearDay, isoWeek: isoWeek,
-    weekNumber: weekNumber, WEEK_STARTS: WEEK_STARTS, JOINS: JOINS, runs: runs, TEXT_SIZES: TEXT_SIZES, textSize: textSize, setTextSize: setTextSize, COUNT_ID: COUNT_ID, countDay: countDay,
+    weekNumber: weekNumber, WEEK_STARTS: WEEK_STARTS, JOINS: JOINS, runs: runs, TEXT_SIZES: TEXT_SIZES, textSize: textSize, setTextSize: setTextSize, canHuge: canHuge, COUNT_ID: COUNT_ID, countDay: countDay,
     API_ID: API_ID, API_MAX: API_MAX, API_TYPES: API_TYPES, PLUGIN_ID: PLUGIN_ID, PLUGIN_MAX: PLUGIN_MAX, WEATHER_FREQS: WEATHER_FREQS,
     DEFAULTS: DEFAULTS, clean: clean, cleanCut: cleanCut, cleanText: cleanText, pluginText: pluginText, pluginFill: pluginFill, pluginShows: pluginShows, PLUGIN_PATTERN: PLUGIN_PATTERN, withDefaults: withDefaults, savedSettings: savedSettings, toMessage: toMessage
   };

@@ -51,6 +51,11 @@ static TextSize s_size;  // the subdial being drawn's
 // CenterPos `i`'s text size.
 static void pick_size(int i) {
   uint8_t id = g_settings.center[i];
+  // The sides have no room for it: the hands' pin is in the way.
+  if (id == COMP_TIME && (i == CENTER_POS_T || i == CENTER_POS_B) && g_settings.center_huge >> i & 1) {
+    s_size = TEXT_HUGE;
+    return;
+  }
   s_size = id >= COMP_TIME_SMALL && id <= COMP_TIME_XL ? TEXT_SMALL + (id - COMP_TIME_SMALL) : g_settings.center_size >> (2 * i) & 3;
 }
 
@@ -64,6 +69,9 @@ void center_text(GContext *ctx, const char *txt, GPoint c, GColor color) {
   int room = 3 * SUB_R * draw_zoom_pct() / 100;
   int xl = size_cap(TEXT_XL), fits = comp_fit("00:00", xl, room);
   int cap = size_cap(s_size) * fits / xl;
+  if (s_size == TEXT_HUGE) {
+    room = room * 3 / 2;  // above or below the pin: the chord of the center there
+  }
   // Cut short below 3/4 of its size, but never one that is whole at the normal size.
   int min = cap * 3 / 4, normal = size_cap(TEXT_NORMAL) * fits / xl * 3 / 4;
   char buf[48];
