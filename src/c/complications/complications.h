@@ -270,6 +270,9 @@ int comp_fit_text(const Slot *s, char *buf, size_t n, const char *txt, int size,
 // Cap height `cap` at the corner's picked text size. For text-only complications: with
 // Extra large the text still clears the dial and the screen's edge.
 int comp_text_cap(const Slot *s, int cap);
+// The px a text-only complication centered on *s has. Round 2: into the gaps beside its
+// corner or run too, to 2 degrees short of the middle of each.
+int comp_text_room(const Slot *s);
 // A text-only subdial's text, centered on c, at its picked size: the corners' four
 // sizes in screen px, whatever the ring. Where the center is too small for Extra
 // large (a time across a side subdial), all four come down together. The same

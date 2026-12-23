@@ -12,11 +12,20 @@
 
 enum { API_TEXT, API_BAR, API_GAUGE, API_SECTIONS };  // API_TYPES in src/pkjs/config.js
 
+// The phone sends up to 100 characters for a Text (apiTextMax() in src/pkjs/config.js): half the
+// Round 2's edge fits about 48 at the normal size, 65 small. The old models have
+// no corners, a subdial fits a few: the 64KB they have is better spent.
+#if defined(LITE)
+#define TEXT_SIZE 41
+#else
+#define TEXT_SIZE 101
+#endif
+
 typedef struct {
   uint8_t type;
   int8_t pct;           // bar and gauge: the value between min and max, -1 = unknown
   char name[6];         // the header: 4 characters for an API one, 5 for a plugin's ("09:30")
-  char text[41];        // corners shrink it to fit; a joined run fits about 40
+  char text[TEXT_SIZE]; // corners shrink it to fit, then cut it short
   char min[7], max[7];  // gauge end labels
   uint8_t color;        // GColor8 argb picked for it, 0 = the accent (chrome yellow, themed)
 } Api;
@@ -72,6 +81,14 @@ bool api_handle_message(DictionaryIterator *iter, bool *changed) {
   for (unsigned n = 0; n < ARRAY_LENGTH(texts); n++) {
     if ((t = dict_find(iter, texts[n].key)) && t->type == TUPLE_CSTRING) {
       strncpy(texts[n].dst, t->value->cstring, texts[n].size - 1);  // the last byte stays 0
+      if (strlen(t->value->cstring) >= texts[n].size) {
+        // More than it holds: "..." in the place of the last whole characters.
+        size_t at = texts[n].size - 4;
+        while (at > 0 && ((texts[n].dst[at] & 0xC0) == 0x80 || texts[n].dst[at - 1] == ' ')) {
+          at--;
+        }
+        strcpy(texts[n].dst + at, "...");
+      }
     }
   }
   // The same reading again (a resend after a lost reply): no flash write, no redraw.
@@ -143,10 +160,11 @@ void comp_api_draw(GContext *ctx, const Slot *s, int i) {
     // The picked size moves both: a long one is cut sooner when larger, later when
     // smaller. One that is whole at the normal size stays whole, shrunk to fit.
     int cap = comp_text_cap(s, COMP_TEXT + 2), min = comp_text_cap(s, COMP_TEXT);
-    if (min > COMP_TEXT && comp_fit(buf, cap, slot_len(s)) >= COMP_TEXT) {
+    int room = comp_text_room(s);
+    if (min > COMP_TEXT && comp_fit(buf, cap, room) >= COMP_TEXT) {
       min = COMP_TEXT;
     }
-    int size = comp_clip(buf, cap, min, slot_len(s));
+    int size = comp_clip(buf, cap, min, room);
     // Larger than normal: a px or two in, off the header beside it.
     int in = !SLOT_ALONG(s) && a->name[0] && size > COMP_TEXT + 2 ? (size - COMP_TEXT - 2) / 3 : 0;
     text_draw_along(ctx, buf, slot_point(s, 50, -in), s->center, size, GColorWhite);

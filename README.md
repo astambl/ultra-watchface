@@ -106,7 +106,7 @@ Each one reads a JSON API of your choice and shows a value from it.
 | Title | Its name in Settings and the slot pickers. |
 | Header | Shown on the face with the value. Fixed text or a `{{path}}`; up to 4 characters once filled in. |
 | Type | **Text** shows the value, like heart rate. **Bar** fills from min to max, like chance of rain. **Gauge** marks the value between min and max, like temperature. **Sections** lights six steps up to the value, like the AQI. |
-| Text | What to show. `{{path}}` is replaced with that value from the response, for example `{{results.data.points[1].value}} kW`. Up to 40 characters once filled in, a longer one cut short with "..."; in a corner a long one shrinks to fit. |
+| Text | What to show. `{{path}}` is replaced with that value from the response, for example `{{results.data.points[1].value}} kW`. Up to 100 characters once filled in (40 for a bar, gauge or sections), a longer one cut short with "..."; in a corner a long one shrinks to fit. |
 | Min, Max | Bar, gauge and sections only. A number, or a `{{path}}` to one. The first `{{path}}` in Text is placed between them. |
 | Refresh | Minutes between requests: 10 by default, 1 at least. |
 | Color | The bar, gauge, sections and header: any of the watch's 64 colors, the same in every scheme, or Accent (the default), which follows the color scheme. |
@@ -132,7 +132,7 @@ Each one shows a reading from a plugin in the Pebble app 2.0 or later: the built
 | Title | The name in the pickers. Not shown on the watch. |
 | Header | Up to 5 characters. Fixed text, or a `{{reading}}` tag. Empty in a subdial centers the value. |
 | Type | Text, Bar, Gauge or Sections, the same as custom complications. Bar, gauge and sections need a number reading. |
-| Text | Text only. Fixed text and `{{reading}}` tags, up to 40 characters once filled in. Drag a tag from the list under the fields, or tap it. A reading that is a moment also has `{{reading:date}}` ("TUE 10") and `{{reading:time}}` ("10:00"): `{{starts_at:time}} {{name}}` is "10:00 Standup". |
+| Text | Text only. Fixed text and `{{reading}}` tags, up to 100 characters once filled in; what does not fit its place is cut short with "...". Drag a tag from the list under the fields, or tap it. A reading that is a moment also has `{{reading:date}}` ("TUE 10") and `{{reading:time}}` ("10:00"): `{{starts_at:time}} {{name}}` is "10:00 Standup". |
 | Reading, Min, Max | Bar, gauge and sections: the number reading, and its range. Leave Min and Max empty for the plugin's own, or type a number or a `{{reading}}`. |
 | Color | As for custom complications. |
 

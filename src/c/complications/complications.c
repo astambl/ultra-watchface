@@ -202,6 +202,19 @@ int comp_text_cap(const Slot *s, int cap) {
   return cap * PCT[s->size] / 100;
 }
 
+int comp_text_room(const Slot *s) {
+#if defined(PBL_PLATFORM_GABBRO)
+  // COMP_SPAN of a corner's 90 degrees is its slot (ultra-watchface.c). All four joined go round already.
+  if (!s->ring && abs(s->a1 - s->a0) < DEG_TO_TRIGANGLE(300)) {
+    Slot wide = *s;
+    int32_t more = DEG_TO_TRIGANGLE(90 - 65 - 4);
+    wide.a1 += wide.a1 > wide.a0 ? more : -more;
+    return slot_len(&wide);
+  }
+#endif
+  return slot_len(s);
+}
+
 // comp_end_label at any size and color.
 void comp_label(GContext *ctx, Slot *s, int end, const char *txt, int size, GColor color) {
   int w = text_width(txt, size);

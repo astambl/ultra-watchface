@@ -3,7 +3,7 @@
 // The user's text curved along the arc's middle, shrunk to fit it (on the ring, cut short).
 void comp_custom_draw(GContext *ctx, const Slot *s, const char *txt) {
   char buf[48];
-  int size = comp_fit_text(s, buf, sizeof(buf), txt, comp_text_cap(s, COMP_TEXT + 2), slot_len(s));
+  int size = comp_fit_text(s, buf, sizeof(buf), txt, comp_text_cap(s, COMP_TEXT + 2), comp_text_room(s));
   text_draw_along(ctx, buf, slot_mid(s, 0), s->center, size, GColorWhite);
 }
 

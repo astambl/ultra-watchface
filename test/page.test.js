@@ -47,7 +47,10 @@ assert.strictEqual(buildMessage({ type: 1, header: '', text: '{{results.data.poi
 assert.deepStrictEqual(buildMessage({ type: 1, header: 'X', text: '{{a}}', min: '0', max: '1' }, 1, null),
   { API_INDEX: 1, API_TYPE: 1, API_NAME: 'X', API_TEXT: '--', API_PCT: -1, API_MIN: '', API_MAX: '', API_COLOR: 0 }, 'no response');
 var long = buildMessage({ type: 0, header: '{{unit}}!', text: 'Living room {{results.data.points[1].value}} ppm, the sensor by the window' }, 0, { unit: 'kWh/d', results: data.results });
-assert.deepStrictEqual([long.API_NAME, long.API_TEXT], ['kWh/', 'Living room 12.35 ppm, the sensor by...'], 'header pattern, 4 characters; text 40, a cut one ending in ...');
+assert.deepStrictEqual([long.API_NAME, long.API_TEXT], ['kWh/', 'Living room 12.35 ppm, the sensor by the window'], 'header pattern, 4 characters; the text whole');
+var sixty = 'Your parcel arrives tomorrow between ten and noon, see app '.repeat(3);
+assert.ok(buildMessage({ type: 0, header: '', text: sixty }, 0, {}).API_TEXT.length <= 100 && /[^ .]\.\.\.$/.test(buildMessage({ type: 0, header: '', text: sixty }, 0, {}).API_TEXT) &&
+  buildMessage({ type: 0, header: '', text: sixty }, 0, {}).API_TEXT.length > 90 && buildMessage({ type: 1, header: '', text: sixty }, 0, {}).API_TEXT.length <= 40, 'a Text holds 100, a bar 40');
 assert.strictEqual(buildMessage({ type: 0, header: '{{unit}}', text: '' }, 0, null).API_NAME, '--', 'header pattern, no response');
 
 assert.deepStrictEqual([config.withDefaults({ SLOT_TL: 55, CENTER_B: 55 }).SLOT_TL, config.withDefaults({ CENTER_B: 55 }).CENTER_B], [0, 0], 'the retired Next event: none');
@@ -375,9 +378,9 @@ assert.ok(svg.indexOf('>KW 12.3</text>') > 0 && svg.indexOf('>12.3</text>') > 0,
 assert.strictEqual(svg.split('>50</text>').length - 1, 2, 'gauge: max label, corner and subdial');
 assert.strictEqual(svg.split('>rain</text>').length - 1, 2, 'bar: its name for an icon, not the icon of that name');
 assert.strictEqual(svg.split('>42</text>').length - 1, 2, 'bar: sample value');
-assert.ok(svg.split('>ppm</text>').length - 1 === 2 && svg.indexOf('>Living ro...</text>') > 0, 'header pattern: as last sent; text: curved beside it, cut short');
+assert.ok(svg.split('>ppm</text>').length - 1 === 2 && />Living room 1\.\.\.<\/text>/.test(svg), 'header pattern: as last sent; text: curved beside it, cut short');
 var sizes = svg.split('font-size="').map(parseFloat);  // [i + 1]: of the text after split i
-var cut = sizes[svg.split('>Living ro...</text>')[0].split('font-size="').length - 1] * 0.7;  // font-size: cap / 0.7
+var cut = sizes[svg.split(/>Living room 1\.\.\.<\/text>/)[0].split('font-size="').length - 1] * 0.7;  // font-size: cap / 0.7
 assert.ok(cut >= 8 && cut < 10, 'a long corner text: shrinks to a label size (8 on emery), then cut');
 assert.ok(els.corners.innerHTML.indexOf('<option value="15" selected>KW</option>') > 0 && els.corners.innerHTML.indexOf('>Rain &lt;b></option>') > 0 && els.centers.innerHTML.indexOf('<option value="17" selected>Custom 3</option></optgroup>') > 0, 'API options, in their group');
 assert.ok(els.apis.innerHTML.indexOf('<details class="card api" data-card="0"><summary data-edit="Edit">KW \u00B7 Gauge</summary>') === 0, 'saved cards start collapsed');
@@ -648,6 +651,14 @@ assert.ok(config.toMessage(config.withDefaults({ CORNER_SIZE: 0xE4 }), 'emery').
 load({ settings: { CORNER_SIZE: 3, SLOT_TL: 59, PLUGINS: [{ uuid: 'u', type: 0, header: 'NEXT', text: 'x' }] }, plugin: [{ API_NAME: 'NEXT', API_TEXT: '10:00' }], platform: 'gabbro' });
 assert.ok(screen().indexOf('>NEXT 10:00</text>') > 0, 'extra large: what is whole at normal stays whole');
 assert.ok(els.corners.innerHTML.indexOf('data-size="SLOT_TL"') > 0 && els.centers.innerHTML.indexOf('data-size="CENTER_T"') > 0 && els['ring-place'].innerHTML.indexOf('data-size') < 0, 'corners and subdials, not the ring');
+
+// A long text on the Round 2's joined bottom corners fills all but the whole half circle
+[0, 1, 2, 3].forEach(function (size) {
+  var ctx = load({ settings: { JOIN: 4, SLOT_BL: 59, CORNER_SIZE: size << 6, PLUGINS: [{ uuid: 'u', type: 0, header: '', text: 'x' }] }, plugin: [{ API_NAME: '', API_TEXT: sixty.slice(0, 100).trim() }], platform: 'gabbro' });
+  var m = /font-size="([\d.]+)"[^>]*>(Your parcel[^<]*\.\.\.)</.exec(screen()), w = 0;
+  m[2].split('').forEach(function (c) { w += (/[ .,:'ijlI]/.test(c) ? 0.37 : /[frt]/.test(c) ? 0.52 : /[mw]/.test(c) ? 1.2 : 0.8) * m[1] * 0.7; });
+  assert.ok(w > 0.9 * Math.PI * 118 && w <= Math.PI * 118, 'joined text fills the half: ' + [size, m[2].length, w]);
+});
 
 // Steps: a subdial too
 ctx = load({ settings: { SLOT_TL: 0, SLOT_TR: 0, SLOT_BL: 0, SLOT_BR: 0, CENTER_L: 1 }, platform: 'basalt' });

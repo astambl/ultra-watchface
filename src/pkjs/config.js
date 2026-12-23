@@ -383,14 +383,18 @@ function pluginFill(template, props, words, brief) {
   });
 }
 
+// Characters of a custom or plugin complication's text: a Text's is cut to what
+// fits by the watch, a bar's or gauge's shrinks beside it.
+function apiTextMax(type) { return type === 0 ? 100 : 40; }
+
 // What a plugin complication shows from one item's readings: name[6] and
-// text[41] on the watch (complications/api.c). Text type: its Text, empty for
+// text[101] on the watch (complications/api.c). Text type: its Text, empty for
 // nothing; bar and gauge: their reading.
 function pluginShows(p, props, words) {
   var r = props[p.property];
   return {
     name: clean(pluginFill(p.header || '', props, words, true), 5),
-    text: cleanCut(p.type === 0 ? pluginFill(p.text || '', props, words) : r ? pluginText(r, words) : '', 40) || '--'
+    text: cleanCut(p.type === 0 ? pluginFill(p.text || '', props, words) : r ? pluginText(r, words) : '', apiTextMax(p.type)) || '--'
   };
 }
 
@@ -557,6 +561,6 @@ if (typeof module === 'object') {
     CORNERS: CORNERS, CENTERS: CENTERS, RING_PLACE: RING_PLACE, NO_RING_PLATFORMS: NO_RING_PLATFORMS, PLACES: PLACES, textMax: textMax, SCHEMES: SCHEMES, SCHEME_ACCENT: SCHEME_ACCENT, HANDS: HANDS, RINGS: RINGS, VARIANTS: VARIANTS, family: family, ZONES: ZONES, zone: zone, DATE_ID: DATE_ID, DATE_FORMATS: DATE_FORMATS, yearDays: yearDays, yearDay: yearDay, isoWeek: isoWeek,
     weekNumber: weekNumber, WEEK_STARTS: WEEK_STARTS, JOINS: JOINS, runs: runs, TEXT_SIZES: TEXT_SIZES, textSize: textSize, setTextSize: setTextSize, canHuge: canHuge, COUNT_ID: COUNT_ID, countDay: countDay,
     API_ID: API_ID, API_MAX: API_MAX, API_TYPES: API_TYPES, PLUGIN_ID: PLUGIN_ID, PLUGIN_MAX: PLUGIN_MAX, WEATHER_FREQS: WEATHER_FREQS,
-    DEFAULTS: DEFAULTS, clean: clean, cleanCut: cleanCut, cleanText: cleanText, pluginText: pluginText, pluginFill: pluginFill, pluginShows: pluginShows, PLUGIN_PATTERN: PLUGIN_PATTERN, withDefaults: withDefaults, savedSettings: savedSettings, toMessage: toMessage
+    DEFAULTS: DEFAULTS, clean: clean, cleanCut: cleanCut, apiTextMax: apiTextMax, cleanText: cleanText, pluginText: pluginText, pluginFill: pluginFill, pluginShows: pluginShows, PLUGIN_PATTERN: PLUGIN_PATTERN, withDefaults: withDefaults, savedSettings: savedSettings, toMessage: toMessage
   };
 }

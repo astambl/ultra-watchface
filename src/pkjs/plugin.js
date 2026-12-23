@@ -10,7 +10,7 @@ var send = require('./send');
 var short = require('./api').short;
 // Last message per complication, for the settings preview and to skip resends.
 // ponytail: -2 since the watch's text[] grew and dropped what it had: all go again once.
-var PLUGIN_KEY = 'ultra-plugin-2';
+var PLUGIN_KEY = 'ultra-plugin-3';  // a new one when the watch drops its saved values (Api in api.c): all are sent again
 
 // The shapes a corner or subdial can draw: no bitmaps, no series.
 var SHAPES = ['shortText', 'longText', 'numericValue', 'boolean', 'timestamp'];
@@ -181,7 +181,8 @@ function start(changed) {
   gaps.forEach(clearTimeout);
   gaps = [];
   held = [];
-  localStorage.removeItem('ultra-plugin');  // the old PLUGIN_KEY
+  localStorage.removeItem('ultra-plugin');  // the old PLUGIN_KEYs
+  localStorage.removeItem('ultra-plugin-2');
   try {
     sent = changed ? [] : JSON.parse(localStorage.getItem(PLUGIN_KEY)) || [];
   } catch (e) {

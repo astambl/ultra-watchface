@@ -266,7 +266,7 @@
 			<li>Up to 8. The phone makes the requests, so the watch needs a connection to it.</li>
 			<li>Plain GET only, no headers: an API key has to go in the URL.</li>
 			<li>Title names it here. Header is what the face shows with the value: up to 4 characters, fixed or a {{pattern}}.</li>
-			<li>Text shows up to 40 characters: letters, digits, spaces and % , - . / : only. In a corner a long one shrinks to fit. Numbers are rounded to 2 decimals.</li>
+			<li>Text shows up to 100 characters: letters, digits, spaces and % , - . / : only. In a corner a long one shrinks to fit. Numbers are rounded to 2 decimals.</li>
 			<li>Bar, gauge and sections place the first {{value}} in Text between min and max, in the accent color.</li>
 			<li>A bar's value shrinks to leave half the corner to the bar.</li>
 			<li>A gauge in the center hides min and max longer than 3 characters.</li>
@@ -834,7 +834,9 @@
 				return spanned(a - h, a + h);
 			}
 			var top = Math.cos(rad(a)) >= 0, id = "curve" + curves++;
-			out.push('<path id="' + id + '" d="' + (top ? arc(r - cap / 2, a - 80, a + 80) : arc(r + cap / 2, a + 80, a - 80)) +
+			// The path runs past the text: what is off its ends is not drawn. Short of a whole circle.
+			var reach = Math.min(179, Math.max(80, width(String(s), cap) / 2 / r * 180 / Math.PI + 10));
+			out.push('<path id="' + id + '" d="' + (top ? arc(r - cap / 2, a - reach, a + reach) : arc(r + cap / 2, a + reach, a - reach)) +
 				'" fill="none"/><text><textPath href="#' + id + '" startOffset="50%" text-anchor="middle" font-size="' + f(cap / 0.7) +
 				'" fill="' + inked(c) + '">' + glyphs(s) + "</textPath></text>");
 		}
@@ -871,16 +873,16 @@
 		// ponytail: fixed per-glyph width; the watch measures with fctx
 		function width(str, cap) { return str.length * cap / 0.7 * 0.6; }
 		// comp_fit(): `cap`, or the largest below it at which str fits `px`
-		function fitCap(str, cap, px) { return Math.min(cap, cap * px / (width(str, cap) || 1)); }
+		function fitCap(str, cap, px, w) { return Math.min(cap, cap * px / ((w || width)(str, cap) || 1)); }
 		// comp_clip(): [str, size], fitCap() no smaller than `min`, the end giving way to "..."
-		function clip(str, cap, min, px) {
-			var size = fitCap(str, cap, px);
+		function clip(str, cap, min, px, w) {
+			var size = fitCap(str, cap, px, w);
 			for (var n = str.length - 3; size < min && n > 0; n--) {
 				while (n > 0 && str[n - 1] === " ") {
 					n--;
 				}
 				str = str.slice(0, n) + "...";
-				size = fitCap(str, cap, px);
+				size = fitCap(str, cap, px, w);
 			}
 			return [str, Math.max(size, min)];
 		}
@@ -889,10 +891,23 @@
 		function fitted(s, str, cap, px) { return s.ring ? clip(str, cap, Math.min(cap, g.TEXT), px) : [str, fitCap(str, cap, px)]; }
 		// a label at an end, fitted to px
 		function fitLabel(s, end, str, px) { var ft = fitted(s, str, g.TEXT, px); endLabel(s, end, ft[0], ft[1]); }
+		// comp_text_room(): on the Round 2 into the gaps beside its corner or run too
+		function textRoom(s) {
+			var span = Math.abs(s.a1 - s.a0);
+			return s.along && !s.ring && span < 300 ? (span + 90 - g.COMP_SPAN - 4) * Math.PI / 180 * s.r : slen(s);
+		}
+		// A long text's width in the watch font, nearer than width(): where it is cut shows
+		function longWidth(str, cap) {
+			var w = 0;
+			for (var i = 0; i < str.length; i++) {
+				w += /[ .,:'ijlI]/.test(str[i]) ? 0.37 : /[frt\-\/]/.test(str[i]) ? 0.52 : /[mwMW%]/.test(str[i]) ? 1.2 : /[a-z]/.test(str[i]) ? 0.8 : /[A-Z]/.test(str[i]) ? 0.98 : 0.85;
+			}
+			return w * cap;
+		}
 		// comp_text_cap(): at the corner's picked size
 		function textCap(s, cap) { return Math.trunc(cap * (s.pct || 100) / 100); }
 		// a text along the middle, fitted to the slot
-		function alongFit(s, str) { var ft = fitted(s, str, textCap(s, g.TEXT + 2), slen(s)); along(ft[0], mid(s), s.r, ft[1], C.white); }
+		function alongFit(s, str) { var ft = fitted(s, str, textCap(s, g.TEXT + 2), textRoom(s)); along(ft[0], mid(s), s.r, ft[1], C.white); }
 		function endLabel(s, end, str, cap, col) {
 			cap = cap || g.TEXT;
 			var w = width(str, cap);
@@ -1064,10 +1079,11 @@
 					along(a.name, mid(s), s.r + g.THUMB + 2, fitCap(a.name, g.TEXT + 2, slen(s)), ink);
 				}
 				var cap = textCap(s, g.TEXT + 2), min = textCap(s, g.TEXT);
-				if (min > g.TEXT && fitCap(line, cap, slen(s)) >= g.TEXT) {
+				var room = textRoom(s);
+				if (min > g.TEXT && fitCap(line, cap, room, longWidth) >= g.TEXT) {
 					min = g.TEXT;  // whole at the normal size: stays whole
 				}
-				var cut = clip(line, cap, min, slen(s));
+				var cut = clip(line, cap, min, room, longWidth);
 				var inPx = !s.along && a.name ? Math.max(0, Math.trunc((cut[1] - g.TEXT - 2) / 3)) : 0;  // off the header
 				along(cut[0], at(s, 50), s.r - inPx, cut[1], C.white);  // joined: the run's middle
 			}

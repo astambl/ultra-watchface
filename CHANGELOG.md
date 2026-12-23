@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Longer corner text:** a custom or plugin Text holds 100 characters, up from 40, and on the Round 2 text in a corner or joined corners runs on into the gaps beside it: joined at the bottom, all but the whole half circle.
 - **Text size:** corners and subdials that show text alone come in Small, Normal, Large and Extra large, picked per place, a size the same height everywhere. Digital time in the top or bottom subdial also comes in Huge, half again as large as Extra large. Before, each subdial had its own, and it changed with the length of the text.
 - **Steps subdial:** Steps can go in a center subdial too: the count, the step goal around it and a runner under it.
 - **Steps as text:** Steps gets a picker beside it: Gauge, as before, or Text, the count alone. Corners, subdials and the ring.
