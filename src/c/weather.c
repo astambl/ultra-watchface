@@ -72,12 +72,22 @@ bool weather_handle_message(DictionaryIterator *iter, bool *changed) {
   return true;
 }
 
-int weather_rain_hour(int dh) {
+// rain_hours' byte for the hour, -1 = unknown.
+static int hour_byte(int dh) {
   int i = (int)(time(NULL) / 3600 - g_weather.rain_start) + dh;
   if (!g_weather.valid || !g_weather.rain_start || i < 0 || i >= RAIN_HOURS) {
     return -1;
   }
   return g_weather.rain_hours[i];
+}
+
+int weather_rain_hour(int dh) {
+  int b = hour_byte(dh);
+  return b < 0 ? b : b % RAIN_SNOW;
+}
+
+bool weather_snow_hour(int dh) {
+  return hour_byte(dh) > RAIN_SNOW;
 }
 
 const char *weather_icon(void) {

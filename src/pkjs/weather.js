@@ -22,7 +22,7 @@ function buildUrl(lat, lon, imperial) {
     '&current=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,weather_code,is_day,wind_speed_10m,wind_direction_10m,pressure_msl' +
     '&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max,sunrise,sunset' +
     // RAIN_HOURS in src/c/weather.h: the hour before this one, it and 7 more
-    '&hourly=precipitation_probability&past_hours=1&forecast_hours=8' +
+    '&hourly=precipitation_probability,weather_code,temperature_2m&past_hours=1&forecast_hours=8' +
     '&forecast_days=1&timezone=auto' +
     (imperial ? '&temperature_unit=fahrenheit' : '');
 }
@@ -93,6 +93,13 @@ function minutes(iso) {
   return m ? m[1] * 60 + +m[2] : 0;
 }
 
+// Whether what may fall in hour `i` is snow: its code says so, or, forecast dry
+// for all its chance of precipitation, it is 1 degree C or less.
+function snows(h, i, imperial) {
+  var is = condition((h.weather_code || [])[i], true), temp = (h.temperature_2m || [])[i];
+  return is === 7 || (is < 6 && typeof temp === 'number' && (imperial ? (temp - 32) / 1.8 : temp) <= 1);
+}
+
 // aqi: Open-Meteo air-quality response, or null. -1 = unknown.
 function buildMessage(data, aqi) {
   var d = data.daily, h = data.hourly || {};
@@ -101,7 +108,11 @@ function buildMessage(data, aqi) {
   return {
     // ponytail: one offset for all hours; a DST change inside them is an hour off until the next fetch
     RAIN_START: first ? Math.round((first / 1000 - (data.utc_offset_seconds || 0)) / 3600) : 0,  // hours since the epoch
-    RAIN_HOURS: (h.precipitation_probability || []).map(function(p) { return Math.round(p || 0); }),
+    // a byte an hour: the chance, 128 more when it is of snow
+    RAIN_HOURS: (h.precipitation_probability || []).map(function(p, i) {
+      p = Math.round(p || 0);
+      return p && snows(h, i, (data.hourly_units || {}).temperature_2m === '\u00B0F') ? p + 128 : p;
+    }),
     TEMP: Math.round(data.current.temperature_2m),
     FEELS: Math.round(typeof data.current.apparent_temperature === 'number' ? data.current.apparent_temperature : data.current.temperature_2m),
     TEMP_MIN: Math.round(d.temperature_2m_min[0]),

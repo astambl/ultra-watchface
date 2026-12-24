@@ -438,11 +438,38 @@ assert.ok(svg.indexOf('>\u25B46:30 \u25BE19:55</text>') > 0 && /(up|down)/.test(
 var hourly = require('../src/pkjs/weather').buildMessage({ current: {}, utc_offset_seconds: -25200, daily: { temperature_2m_min: [1], temperature_2m_max: [2],
   precipitation_probability_max: [3] }, hourly: { time: ['2026-10-17T22:00'], precipitation_probability: [10, null, 55.4] } }, null);
 assert.deepStrictEqual([hourly.RAIN_START, hourly.RAIN_HOURS], [Date.UTC(2026, 9, 18, 5) / 3600000, [10, 0, 55]], 'hourly rain on the wire');
+// Snow: by the hour's code, or by the cold when it is forecast dry; never where the code is rain or there is no chance
+function snowBytes(unit, temps) {
+  return require('../src/pkjs/weather').buildMessage({ current: {}, daily: { temperature_2m_min: [1], temperature_2m_max: [2], precipitation_probability_max: [3] }, hourly_units: { temperature_2m: unit },
+    hourly: { time: ['2026-10-17T22:00'], precipitation_probability: [40, 40, 40, 40, 0, 100], weather_code: [73, 3, 3, 66, 73, 86], temperature_2m: temps } }, null).RAIN_HOURS;
+}
+assert.deepStrictEqual(snowBytes('\u00B0C', [3, 1, 2, -2, -5, 0]), [168, 168, 40, 40, 0, 228], 'snow hours, C');
+assert.deepStrictEqual(snowBytes('\u00B0F', [37, 33, 36, 28, 20, 32]), [168, 168, 40, 40, 0, 228], 'snow hours, F');
 var hour = Math.floor(Date.now() / 3600000);
 load({ settings: { SLOT_TL: 39, CENTER_T: 39 }, weather: { RAIN_START: hour - 2, RAIN_HOURS: [0, 0, 30, 0, 80, 0, 0, 0, 0] }, platform: 'emery' });
 svg = screen();
 assert.ok(svg.indexOf('stroke="#55aaff" stroke-width="8"') > 0 && svg.indexOf('stroke="#55aaff" stroke-width="5"') > 0, 'hourly rain: now bigger in its own shade, corner and subdial');
 assert.ok(svg.split('>30%</text>').length - 1 === 2 && svg.split('stroke="#0000ff"').length - 1 === 2 && svg.indexOf('stroke="#aaffff"') < 0, 'hourly rain: now\'s chance, an hour shifted: -1h is the 0 before it');
+// Hidden without a chance this hour or the next four; the hour gone by doesn't count, no forecast is "--"
+function rainShown(hours, start) {
+  var n = ['ring', 'corner', 'subdial'].map(function (place) {
+    var c = load({ settings: { RING: 8, SLOT_TL: place === 'corner' ? 39 : 0, SLOT_TR: 0, SLOT_BL: 0, SLOT_BR: 0, SLOT_RING: place === 'ring' ? 39 : 0, CENTER_T: place === 'subdial' ? 39 : 0, CENTER_L: 0, CENTER_R: 0, CENTER_B: 0 },
+      weather: { RAIN_START: start === undefined ? hour - 1 : start, RAIN_HOURS: hours }, platform: 'gabbro' });
+    return [screen().indexOf(c.ICONS.umbrella) > 0, (screen().match(/r="[24].5"/g) || []).length];
+  });
+  assert.ok(n[0][0] === n[1][0] && n[1][0] === n[2][0], 'the same in every place');
+  assert.ok(n[0][0] ? n[0][1] < 12 : n[0][1] === n[1][1], 'the ring closes where it is hidden');
+  return n[0][0];
+}
+assert.deepStrictEqual([[0, 0, 0, 0, 0, 0, 0, 0, 0], [60, 0, 0, 0, 0, 0, 90, 0, 0], [0, 5, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 5, 0, 0, 0]].map(function (h) { return rainShown(h); }), [false, false, true, true], 'hourly rain: hidden without any');
+assert.strictEqual(rainShown([], 0), true, 'no forecast: still there');
+// Snow hours white, their chance without the flag; a snow cloud when snow is the next to fall
+[[[0, 128 + 30, 128 + 80, 40, 0, 0, 0, 0, 0], true, '30%', 2], [[0, 0, 128 + 80, 0, 0, 0, 0, 0, 0], true, '0%', 1], [[0, 30, 128 + 80, 0, 0, 0, 0, 0, 0], false, '30%', 1]].forEach(function (t) {
+  var c = load({ settings: { RING: 7, HANDS: 6, SLOT_TL: 39, SLOT_TR: 0, SLOT_BL: 0, SLOT_BR: 0, CENTER_T: 0, CENTER_L: 0, CENTER_R: 0, CENTER_B: 0 }, weather: { RAIN_START: hour - 1, RAIN_HOURS: t[0] }, platform: 'gabbro' });
+  var svg = screen();
+  assert.ok(svg.indexOf(c.ICONS.snow) > 0 === t[1] && svg.indexOf(c.ICONS.umbrella) > 0 !== t[1] && svg.replace(/<[^>]*>/g, '').indexOf(t[2]) >= 0, 'snow or rain next: ' + t[2]);
+  assert.strictEqual(svg.split(/stroke="#ffffff" stroke-width="[5-9]"/).length - 1, t[3], 'white for snow: ' + t[0]);
+});
 load({ settings: { SLOT_TL: 39, SCHEME: 3 }, weather: { RAIN_START: hour - 2, RAIN_HOURS: [0, 0, 30, 0, 80, 0, 0, 0, 0] }, platform: 'emery' });
 svg = screen();
 assert.ok(svg.indexOf('stroke="#555555" stroke-width="8"') > 0 && svg.indexOf('stroke="#000000" stroke-width="6"') > 0, 'hourly rain, black on white: grays, the likeliest darkest');

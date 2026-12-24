@@ -700,10 +700,12 @@
 	}
 	function bandCols(bands) { return bands.map(function (b) { return b[1]; }); }
 	// weather_rain_hour() in weather.c, rain_shades() in rain.c: -1h to +4h, darker the likelier
-	function rainHour(dh) {
+	function rainByte(dh) {
 		var i = Math.floor(Date.now() / 3600000) - weather.RAIN_START + dh;
 		return weather.RAIN_START && i >= 0 && i < weather.RAIN_HOURS.length ? weather.RAIN_HOURS[i] : -1;
 	}
+	function rainHour(dh) { return rainByte(dh) < 0 ? -1 : rainByte(dh) % 128; }
+	function snowHour(dh) { return rainByte(dh) > 128; }
 	var RAIN_SHADES = [[25, "#AAFFFF"], [50, "#55AAFF"], [75, "#0055FF"], [Infinity, "#0000FF"]];
 	var RAIN_GRAYS = [[50, "#AAAAAA"], [Infinity, "#FFFFFF"]];  // mono
 	// accent_shades(): the background a quarter of the way to the accent at a time, fixed
@@ -717,10 +719,14 @@
 		var shades = scheme === SCHEME_ACCENT ? accentShades() : scheme & 2 ? RAIN_GRAYS : RAIN_SHADES;
 		return [-1, 0, 1, 2, 3, 4].map(function (dh) {
 			var p = rainHour(dh);
-			return p > 0 ? shades[bandAt(p, shades)][1] : C.track;
+			return p <= 0 ? C.track : snowHour(dh) ? C.white : shades[bandAt(p, shades)][1];
 		});
 	}
 	var RAIN_NOW = rainHour(0);
+	// snow_next(): the next to fall is snow
+	var SNOW_NEXT = snowHour([0, 1, 2, 3, 4].filter(function (dh) { return rainHour(dh) > 0; })[0]);
+	// rain_none(): no chance this hour nor in the four to come, the hourly one hides
+	var RAIN_NONE = RAIN_NOW >= 0 && ![0, 1, 2, 3, 4].some(function (dh) { return rainHour(dh) > 0; });
 	var HUM = weather.HUMIDITY === undefined ? -1 : weather.HUMIDITY;
 	// BANDS in uv.c
 	var UV = weather.UV === undefined ? -1 : weather.UV;
@@ -1013,8 +1019,11 @@
 		}
 		// comp_rain_hourly_draw: laid out like bar, the sections for its fill
 		function rainHourly(s0) {
+			if (RAIN_NONE) {
+				return;
+			}
 			var s = { a0: s0.a0, a1: s0.a1, c0: s0.c0, c1: s0.c1, r: s0.r, t: s0.t, along: s0.along, ring: s0.ring }, left = leftEnd(s);
-			compIcon(s, "umbrella", C.picton);
+			compIcon(s, SNOW_NEXT ? "snow" : "umbrella", SNOW_NEXT ? C.white : C.picton);
 			endLabel(s, left, RAIN_NOW >= 0 ? RAIN_NOW + CORNER_PCT : "--");
 			cells(s.a0, s.a1, s.r, s.t, left, rainCols(scheme), 1);
 		}
@@ -1674,9 +1683,12 @@
 			},
 			// center_rain_hourly_draw
 			39: function (c) {
+				if (RAIN_NONE) {
+					return;
+				}
 				cells(-120, 120, g.SUB_R, 3, false, rainCols(scheme), 1, c);
 				fit(RAIN_NOW >= 0 ? RAIN_NOW + SMALL_PCT : "--", [c[0], c[1] - 1], ST + 2, INNER, C.white);
-				icon("umbrella", [c[0], c[1] + SL], 9, C.white);
+				icon(SNOW_NEXT ? "snow" : "umbrella", [c[0], c[1] + SL], 9, C.white);
 			},
 			13: function (c) {
 				gauge(c, HUM, C.cyan);

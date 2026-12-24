@@ -47,8 +47,8 @@ static void accent_shades(Band out[4]) {
   }
 }
 
-// A section an hour, the one before this one to four on: its shade, the track
-// for none or unknown. This hour's chance, -1 = unknown.
+// A section an hour, the one before this one to four on: its shade, white for
+// snow, the track for none or unknown. This hour's chance, -1 = unknown.
 static int rain_shades(uint8_t argb[6]) {
   Band accent[4];
   const Band *shades = g_settings.scheme & SCHEME_MONO ? GRAYS : SHADES;
@@ -61,14 +61,41 @@ static int rain_shades(uint8_t argb[6]) {
     while (p > shades[b].to) {
       b++;
     }
-    argb[i] = p > 0 ? shades[b].argb : 0;
+    argb[i] = p <= 0 ? 0 : weather_snow_hour(i - 1) ? GColorWhiteARGB8 : shades[b].argb;
   }
   return weather_rain_hour(0);
 }
 
-// Laid out like comp_rain_draw, AQI-like sections for the bar, left to right,
+// Nothing to show: no chance this hour nor in the four to come. The hour gone by
+// doesn't count. No forecast for now is not that: "--".
+static bool rain_none(void) {
+  if (weather_rain_hour(0) < 0) {
+    return false;
+  }
+  for (int dh = 0; dh <= 4; dh++) {
+    if (weather_rain_hour(dh) > 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Whether the next to fall, now or later, is snow: a snow cloud for the umbrella.
+static bool snow_next(void) {
+  for (int dh = 0; dh <= 4; dh++) {
+    if (weather_rain_hour(dh) > 0) {
+      return weather_snow_hour(dh);
+    }
+  }
+  return false;
+}
+
+// Hidden without any (rain_none). Laid out like comp_rain_draw, AQI-like sections for the bar, left to right,
 // this hour's bigger; its chance on the left end.
 void comp_rain_hourly_draw(GContext *ctx, const Slot *s) {
+  if (rain_none()) {
+    return;
+  }
   uint8_t argb[6];
   int now = rain_shades(argb), left = slot_left_end(s);
   char buf[16] = "--";
@@ -76,13 +103,17 @@ void comp_rain_hourly_draw(GContext *ctx, const Slot *s) {
     snprintf(buf, sizeof(buf), "%d" CORNER_PCT, now);
   }
   Slot b = *s;
-  comp_icon(ctx, &b, ICON_UMBRELLA, GColorPictonBlue);
+  bool snow = snow_next();
+  comp_icon(ctx, &b, snow ? ICON_SNOW : ICON_UMBRELLA, snow ? GColorWhite : GColorPictonBlue);
   comp_end_label(ctx, &b, left, buf);
   comp_sections(ctx, &b, left, argb, 6, 1);
 }
 
 // The same around the ring, over the top from 8 o'clock; laid out like center_rain_draw.
 void center_rain_hourly_draw(GContext *ctx, GPoint c) {
+  if (rain_none()) {
+    return;
+  }
   uint8_t argb[6];
   int now = rain_shades(argb);
   char buf[16] = "--";
@@ -92,5 +123,5 @@ void center_rain_hourly_draw(GContext *ctx, GPoint c) {
   Slot s = center_ring(c);
   comp_sections(ctx, &s, false, argb, 6, 1);
   center_fit_text(ctx, buf, GPoint(c.x, c.y - 1), SUB_TEXT + 2, 2 * SUB_R - SUB_T - 4, GColorWhite);
-  text_draw(ctx, ICON_UMBRELLA, GPoint(c.x, c.y + SUB_LOW), 9, GColorWhite);
+  text_draw(ctx, snow_next() ? ICON_SNOW : ICON_UMBRELLA, GPoint(c.x, c.y + SUB_LOW), 9, GColorWhite);
 }
